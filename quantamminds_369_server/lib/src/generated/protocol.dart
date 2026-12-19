@@ -17,6 +17,8 @@ import 'package:quantamminds_369_server/src/generated/quorum/audit_entry_view.da
     as _im1b4qi5;
 import 'package:quantamminds_369_server/src/generated/quorum/request_summary.dart'
     as _iejwqcij;
+import 'package:quantamminds_369_server/src/generated/quorum/user_directory_entry.dart'
+    as _iizcxb1g;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
@@ -43,6 +45,7 @@ import 'quorum/rotating_room_code.dart' as _i9e4qmnx;
 import 'quorum/security_probe_kind.dart' as _iewv5d62;
 import 'quorum/security_probe_result.dart' as _izqw2kaz;
 import 'quorum/signing_key.dart' as _ikvqt3ro;
+import 'quorum/user_directory_entry.dart' as _ipcpe7oq;
 import 'quorum/user_role.dart' as _i9tjr2ai;
 export 'quorum/app_user.dart';
 export 'quorum/approval_request.dart';
@@ -64,6 +67,7 @@ export 'quorum/rotating_room_code.dart';
 export 'quorum/security_probe_kind.dart';
 export 'quorum/security_probe_result.dart';
 export 'quorum/signing_key.dart';
+export 'quorum/user_directory_entry.dart';
 export 'quorum/user_role.dart';
 
 class Protocol extends _is.DatabaseSerializationManager
@@ -99,6 +103,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iewv5d62.SecurityProbeKind>,
           _is.getType<_izqw2kaz.SecurityProbeResult>,
           _is.getType<_ikvqt3ro.SigningKey>,
+          _is.getType<_ipcpe7oq.UserDirectoryEntry>,
           _is.getType<_i9tjr2ai.UserRole>,
           _is.getType<_iwx9kx8t.AppUser?>,
           _is.getType<_i9kyjxz7.ApprovalRequest?>,
@@ -120,10 +125,12 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iewv5d62.SecurityProbeKind?>,
           _is.getType<_izqw2kaz.SecurityProbeResult?>,
           _is.getType<_ikvqt3ro.SigningKey?>,
+          _is.getType<_ipcpe7oq.UserDirectoryEntry?>,
           _is.getType<_i9tjr2ai.UserRole?>,
           _is.getType<List<_if48vva5.ApproverStatus>>,
           _is.getType<List<_iejwqcij.RequestSummary>>,
           _is.getType<List<_im1b4qi5.AuditEntryView>>,
+          _is.getType<List<_iizcxb1g.UserDirectoryEntry>>,
           _is.getType<List<_ifmsxgco.AppUser>>,
         ],
         modules: const [
@@ -152,6 +159,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'SecurityProbeKind',
           'SecurityProbeResult',
           'SigningKey',
+          'UserDirectoryEntry',
           'UserRole',
         ],
       );
@@ -200,6 +208,13 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.text,
           isNullable: false,
           dartType: 'protocol:UserRole',
+        ),
+        _isp.ColumnDefinition(
+          name: 'isArchived',
+          columnType: _isp.ColumnType.boolean,
+          isNullable: false,
+          dartType: 'bool',
+          columnDefault: 'false',
         ),
         _isp.ColumnDefinition(
           name: 'createdAt',
@@ -802,6 +817,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _ikvqt3ro.SigningKey) {
       return _ikvqt3ro.SigningKey.fromJson(data) as T;
     }
+    if (t == _ipcpe7oq.UserDirectoryEntry) {
+      return _ipcpe7oq.UserDirectoryEntry.fromJson(data) as T;
+    }
     if (t == _i9tjr2ai.UserRole) {
       return _i9tjr2ai.UserRole.fromJson(data) as T;
     }
@@ -882,6 +900,10 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_ikvqt3ro.SigningKey?>()) {
       return (data != null ? _ikvqt3ro.SigningKey.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_ipcpe7oq.UserDirectoryEntry?>()) {
+      return (data != null ? _ipcpe7oq.UserDirectoryEntry.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_i9tjr2ai.UserRole?>()) {
       return (data != null ? _i9tjr2ai.UserRole.fromJson(data) : null) as T;
     }
@@ -900,6 +922,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<_im1b4qi5.AuditEntryView>) {
       return (data as List)
               .map((e) => deserialize<_im1b4qi5.AuditEntryView>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iizcxb1g.UserDirectoryEntry>) {
+      return (data as List)
+              .map((e) => deserialize<_iizcxb1g.UserDirectoryEntry>(e))
               .toList()
           as T;
     }
@@ -944,6 +972,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _iewv5d62.SecurityProbeKind => 'SecurityProbeKind',
       _izqw2kaz.SecurityProbeResult => 'SecurityProbeResult',
       _ikvqt3ro.SigningKey => 'SigningKey',
+      _ipcpe7oq.UserDirectoryEntry => 'UserDirectoryEntry',
       _i9tjr2ai.UserRole => 'UserRole',
       _ => null,
     };
@@ -1002,6 +1031,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'SecurityProbeResult';
       case _ikvqt3ro.SigningKey():
         return 'SigningKey';
+      case _ipcpe7oq.UserDirectoryEntry():
+        return 'UserDirectoryEntry';
       case _i9tjr2ai.UserRole():
         return 'UserRole';
     }
@@ -1089,6 +1120,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'SigningKey') {
       return deserialize<_ikvqt3ro.SigningKey>(data['data']);
+    }
+    if (dataClassName == 'UserDirectoryEntry') {
+      return deserialize<_ipcpe7oq.UserDirectoryEntry>(data['data']);
     }
     if (dataClassName == 'UserRole') {
       return deserialize<_i9tjr2ai.UserRole>(data['data']);

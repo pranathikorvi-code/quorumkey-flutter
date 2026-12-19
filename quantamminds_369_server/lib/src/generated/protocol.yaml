@@ -1,9 +1,9 @@
 emailIdp:
+  - login:
+  - finishOtpLogin:
   - startOtpLogin:
   - verifyOtpLoginCode:
-  - finishOtpLogin:
   - finishOtpRegistration:
-  - login:
   - startRegistration:
   - verifyRegistrationCode:
   - finishRegistration:
@@ -30,6 +30,8 @@ quorum:
   - listAudit:
   - verifyAuditChain:
   - runSecurityProbe:
+  - listUserDirectory:
+  - setUserArchived:
   - deleteMyAccount:
 seed:
   - seedDemoAccounts:

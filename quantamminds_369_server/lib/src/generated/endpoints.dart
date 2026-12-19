@@ -66,6 +66,50 @@ class Endpoints extends _is.EndpointDispatch {
       name: 'emailIdp',
       endpoint: endpoints['emailIdp']!,
       methodConnectors: {
+        'login': _is.MethodConnector(
+          name: 'login',
+          params: {
+            'email': _is.ParameterDescription(
+              name: 'email',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'password': _is.ParameterDescription(
+              name: 'password',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['emailIdp'] as _iuc1hd5t.EmailIdpEndpoint).login(
+                    session,
+                    email: params['email'],
+                    password: params['password'],
+                  ),
+        ),
+        'finishOtpLogin': _is.MethodConnector(
+          name: 'finishOtpLogin',
+          params: {
+            'otpLoginToken': _is.ParameterDescription(
+              name: 'otpLoginToken',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['emailIdp'] as _iuc1hd5t.EmailIdpEndpoint)
+                  .finishOtpLogin(
+                    session,
+                    otpLoginToken: params['otpLoginToken'],
+                  ),
+        ),
         'startOtpLogin': _is.MethodConnector(
           name: 'startOtpLogin',
           params: {
@@ -110,25 +154,6 @@ class Endpoints extends _is.EndpointDispatch {
                     verificationCode: params['verificationCode'],
                   ),
         ),
-        'finishOtpLogin': _is.MethodConnector(
-          name: 'finishOtpLogin',
-          params: {
-            'otpLoginToken': _is.ParameterDescription(
-              name: 'otpLoginToken',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['emailIdp'] as _iuc1hd5t.EmailIdpEndpoint)
-                  .finishOtpLogin(
-                    session,
-                    otpLoginToken: params['otpLoginToken'],
-                  ),
-        ),
         'finishOtpRegistration': _is.MethodConnector(
           name: 'finishOtpRegistration',
           params: {
@@ -151,31 +176,6 @@ class Endpoints extends _is.EndpointDispatch {
                   .finishOtpRegistration(
                     session,
                     otpLoginToken: params['otpLoginToken'],
-                    password: params['password'],
-                  ),
-        ),
-        'login': _is.MethodConnector(
-          name: 'login',
-          params: {
-            'email': _is.ParameterDescription(
-              name: 'email',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
-            'password': _is.ParameterDescription(
-              name: 'password',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async =>
-                  (endpoints['emailIdp'] as _iuc1hd5t.EmailIdpEndpoint).login(
-                    session,
-                    email: params['email'],
                     password: params['password'],
                   ),
         ),
@@ -716,6 +716,41 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     kind: params['kind'],
                     requestId: params['requestId'],
+                  ),
+        ),
+        'listUserDirectory': _is.MethodConnector(
+          name: 'listUserDirectory',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .listUserDirectory(session),
+        ),
+        'setUserArchived': _is.MethodConnector(
+          name: 'setUserArchived',
+          params: {
+            'email': _is.ParameterDescription(
+              name: 'email',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'archived': _is.ParameterDescription(
+              name: 'archived',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .setUserArchived(
+                    session,
+                    params['email'],
+                    archived: params['archived'],
                   ),
         ),
         'deleteMyAccount': _is.MethodConnector(

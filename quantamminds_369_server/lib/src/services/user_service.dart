@@ -20,7 +20,8 @@ class UserService {
     return id;
   }
 
-  /// The caller's AppUser row, or throws when they have no QuorumKey role.
+  /// The caller's AppUser row, or throws when they have no QuorumKey role
+  /// or their account is archived (fail-closed).
   Future<AppUser> requireUser() async {
     final user = await AppUser.db.findFirstRow(
       session,
@@ -28,6 +29,11 @@ class UserService {
     );
     if (user == null) {
       throw QuorumException(message: 'No QuorumKey role assigned.');
+    }
+    if (user.isArchived) {
+      throw QuorumException(
+        message: 'This account has been archived and can no longer sign in.',
+      );
     }
     return user;
   }
@@ -52,10 +58,60 @@ class UserService {
       where: (t) => t.authUserId.equals(authId),
     );
     if (user == null) return null;
+    if (user.isArchived) {
+      throw QuorumException(
+        message: 'This account has been archived and can no longer sign in.',
+      );
+    }
     return ProfileView(
       email: user.email,
       displayName: user.displayName,
       role: user.role,
+    );
+  }
+
+  /// Admin: sanitized list of all QuorumKey accounts for the team-access
+  /// view (no internal ids).
+  Future<List<UserDirectoryEntry>> listDirectory() async {
+    await requireRole({UserRole.admin});
+    final users = await AppUser.db.find(session);
+    return [
+      for (final u in users)
+        UserDirectoryEntry(
+          email: u.email,
+          displayName: u.displayName,
+          role: u.role,
+          isArchived: u.isArchived,
+        ),
+    ];
+  }
+
+  /// Admin: archive or restore an account by email. Archived accounts can
+  /// no longer sign in and any live session loses access on its next call.
+  /// The caller cannot archive their own account.
+  Future<void> setArchived(String email, bool archived) async {
+    final admin = await requireRole({UserRole.admin});
+    final normalized = email.trim().toLowerCase();
+    final candidates = await AppUser.db.find(session);
+    final user = candidates
+        .where((u) => u.email.toLowerCase() == normalized)
+        .firstOrNull;
+    if (user == null) {
+      throw QuorumException(message: 'No account found for $normalized.');
+    }
+    if (user.authUserId == admin.authUserId) {
+      throw QuorumException(message: 'You cannot archive your own account.');
+    }
+    if (user.isArchived == archived) return;
+    user.isArchived = archived;
+    await AppUser.db.updateRow(session, user);
+    await AuditService(session).append(
+      requestId: null,
+      authUserId: admin.authUserId,
+      action: archived ? 'user_archived' : 'user_restored',
+      details:
+          '${user.displayName} (${user.email}) '
+          '${archived ? 'archived' : 'restored'} by ${admin.displayName}',
     );
   }
 

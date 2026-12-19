@@ -22,8 +22,10 @@ abstract class AppUser
     required this.email,
     required this.displayName,
     required this.role,
+    bool? isArchived,
     DateTime? createdAt,
-  }) : createdAt = createdAt ?? DateTime.now();
+  }) : isArchived = isArchived ?? false,
+       createdAt = createdAt ?? DateTime.now();
 
   factory AppUser({
     int? id,
@@ -31,6 +33,7 @@ abstract class AppUser
     required String email,
     required String displayName,
     required _iefjjvpi.UserRole role,
+    bool? isArchived,
     DateTime? createdAt,
   }) = _AppUserImpl;
 
@@ -43,6 +46,9 @@ abstract class AppUser
       email: jsonSerialization['email'] as String,
       displayName: jsonSerialization['displayName'] as String,
       role: _iefjjvpi.UserRole.fromJson((jsonSerialization['role'] as String)),
+      isArchived: jsonSerialization['isArchived'] == null
+          ? null
+          : _is.BoolJsonExtension.fromJson(jsonSerialization['isArchived']),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -64,6 +70,8 @@ abstract class AppUser
 
   _iefjjvpi.UserRole role;
 
+  bool isArchived;
+
   DateTime createdAt;
 
   @override
@@ -78,6 +86,7 @@ abstract class AppUser
     String? email,
     String? displayName,
     _iefjjvpi.UserRole? role,
+    bool? isArchived,
     DateTime? createdAt,
   });
   @override
@@ -89,6 +98,7 @@ abstract class AppUser
       'email': email,
       'displayName': displayName,
       'role': role.toJson(),
+      'isArchived': isArchived,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -102,6 +112,7 @@ abstract class AppUser
       'email': email,
       'displayName': displayName,
       'role': role.toJson(),
+      'isArchived': isArchived,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -143,6 +154,7 @@ class _AppUserImpl extends AppUser {
     required String email,
     required String displayName,
     required _iefjjvpi.UserRole role,
+    bool? isArchived,
     DateTime? createdAt,
   }) : super._(
          id: id,
@@ -150,6 +162,7 @@ class _AppUserImpl extends AppUser {
          email: email,
          displayName: displayName,
          role: role,
+         isArchived: isArchived,
          createdAt: createdAt,
        );
 
@@ -163,6 +176,7 @@ class _AppUserImpl extends AppUser {
     String? email,
     String? displayName,
     _iefjjvpi.UserRole? role,
+    bool? isArchived,
     DateTime? createdAt,
   }) {
     return AppUser(
@@ -171,6 +185,7 @@ class _AppUserImpl extends AppUser {
       email: email ?? this.email,
       displayName: displayName ?? this.displayName,
       role: role ?? this.role,
+      isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -203,6 +218,11 @@ class AppUserUpdateTable extends _is.UpdateTable<AppUserTable> {
     value,
   );
 
+  _is.ColumnValue<bool, bool> isArchived(bool value) => _is.ColumnValue(
+    table.isArchived,
+    value,
+  );
+
   _is.ColumnValue<DateTime, DateTime> createdAt(DateTime value) =>
       _is.ColumnValue(
         table.createdAt,
@@ -230,6 +250,11 @@ class AppUserTable extends _is.Table<int?> {
       this,
       _is.EnumSerialization.byName,
     );
+    isArchived = _is.ColumnBool(
+      'isArchived',
+      this,
+      hasDefault: true,
+    );
     createdAt = _is.ColumnDateTime(
       'createdAt',
       this,
@@ -247,6 +272,8 @@ class AppUserTable extends _is.Table<int?> {
 
   late final _is.ColumnEnum<_iefjjvpi.UserRole> role;
 
+  late final _is.ColumnBool isArchived;
+
   late final _is.ColumnDateTime createdAt;
 
   @override
@@ -256,6 +283,7 @@ class AppUserTable extends _is.Table<int?> {
     email,
     displayName,
     role,
+    isArchived,
     createdAt,
   ];
 }

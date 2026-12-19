@@ -1,6 +1,7 @@
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
+import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import '../client.dart';
@@ -50,7 +51,9 @@ class _SignInScreenState extends State<SignInScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => _error = 'Sign-in failed. Check the email and password.',
+          () => _error = e is QuorumException
+              ? e.message
+              : 'Sign-in failed. Check the email and password.',
         );
       }
       debugPrint('Sign-in failed: $e');

@@ -164,6 +164,18 @@ void main() {
           endpoints.quorum.deleteMyAccount(signedOut),
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
+        await expectLater(
+          endpoints.quorum.listUserDirectory(signedOut),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.setUserArchived(
+            signedOut,
+            'x@quorumkey.test',
+            archived: true,
+          ),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
       });
     });
 
@@ -1111,6 +1123,147 @@ void main() {
           );
         },
       );
+
+      group('when an account is archived', () {
+        test(
+          'then only admin can list the directory or change archives',
+          () async {
+            await expectLater(
+              endpoints.quorum.listUserDirectory(asUser('approverA')),
+              throwsA(isA<QuorumException>()),
+            );
+            await expectLater(
+              endpoints.quorum.listUserDirectory(asUser('auditor')),
+              throwsA(isA<QuorumException>()),
+            );
+            await expectLater(
+              endpoints.quorum.setUserArchived(
+                asUser('approverA'),
+                'approverb@quorumkey.test',
+                archived: true,
+              ),
+              throwsA(isA<QuorumException>()),
+            );
+            await expectLater(
+              endpoints.quorum.setUserArchived(
+                asUser('auditor'),
+                'approverb@quorumkey.test',
+                archived: true,
+              ),
+              throwsA(isA<QuorumException>()),
+            );
+          },
+        );
+
+        test('then admin cannot archive their own account', () async {
+          await expectLater(
+            endpoints.quorum.setUserArchived(
+              asUser('admin'),
+              'admin@quorumkey.test',
+              archived: true,
+            ),
+            throwsA(
+              isA<QuorumException>().having(
+                (e) => e.message,
+                'message',
+                contains('own account'),
+              ),
+            ),
+          );
+        });
+
+        test(
+          'then an archived approver cannot sign in or use the app',
+          () async {
+            await endpoints.quorum.setUserArchived(
+              asUser('admin'),
+              'approverb@quorumkey.test',
+              archived: true,
+            );
+
+            final stored = await AppUser.db.findFirstRow(
+              session,
+              where: (t) => t.email.equals('approverB@quorumkey.test'),
+            );
+            expect(stored?.isArchived, isTrue);
+
+            // Password login is refused before credentials are checked.
+            await expectLater(
+              endpoints.emailIdp.login(
+                sessionBuilder,
+                email: 'approverB@quorumkey.test',
+                password: 'anything',
+              ),
+              throwsA(
+                isA<QuorumException>().having(
+                  (e) => e.message,
+                  'message',
+                  contains('archived'),
+                ),
+              ),
+            );
+
+            // Any live session loses access on its next call.
+            await expectLater(
+              endpoints.quorum.getMe(asUser('approverB')),
+              throwsA(
+                isA<QuorumException>().having(
+                  (e) => e.message,
+                  'message',
+                  contains('archived'),
+                ),
+              ),
+            );
+            await expectLater(
+              endpoints.quorum.listActiveRequests(asUser('approverB')),
+              throwsA(isA<QuorumException>()),
+            );
+
+            final audit = await endpoints.quorum.listAudit(asUser('admin'));
+            expect(
+              audit.any(
+                (e) =>
+                    e.action == 'user_archived' &&
+                    (e.details ?? '').contains('approverB@quorumkey.test'),
+              ),
+              isTrue,
+            );
+          },
+        );
+
+        test('then restoring an account re-enables access', () async {
+          await endpoints.quorum.setUserArchived(
+            asUser('admin'),
+            'approverb@quorumkey.test',
+            archived: true,
+          );
+          await endpoints.quorum.setUserArchived(
+            asUser('admin'),
+            'approverB@quorumkey.test',
+            archived: false,
+          );
+
+          final stored = await AppUser.db.findFirstRow(
+            session,
+            where: (t) => t.email.equals('approverB@quorumkey.test'),
+          );
+          expect(stored?.isArchived, isFalse);
+          final me = await endpoints.quorum.getMe(asUser('approverB'));
+          expect(me?.email, 'approverB@quorumkey.test');
+        });
+
+        test('then the directory lists sanitized account rows', () async {
+          final directory = await endpoints.quorum.listUserDirectory(
+            asUser('admin'),
+          );
+          final approverB = directory.firstWhere(
+            (u) => u.email == 'approverB@quorumkey.test',
+          );
+          expect(approverB.displayName, 'Dev Okafor');
+          expect(approverB.role, UserRole.approver);
+          expect(approverB.isArchived, isFalse);
+        });
+      });
     });
   });
 }

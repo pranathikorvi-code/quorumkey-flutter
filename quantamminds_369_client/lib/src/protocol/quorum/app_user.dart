@@ -21,8 +21,10 @@ abstract class AppUser
     required this.email,
     required this.displayName,
     required this.role,
+    bool? isArchived,
     DateTime? createdAt,
-  }) : createdAt = createdAt ?? DateTime.now();
+  }) : isArchived = isArchived ?? false,
+       createdAt = createdAt ?? DateTime.now();
 
   factory AppUser({
     int? id,
@@ -30,6 +32,7 @@ abstract class AppUser
     required String email,
     required String displayName,
     required _iefjjvpi.UserRole role,
+    bool? isArchived,
     DateTime? createdAt,
   }) = _AppUserImpl;
 
@@ -42,6 +45,9 @@ abstract class AppUser
       email: jsonSerialization['email'] as String,
       displayName: jsonSerialization['displayName'] as String,
       role: _iefjjvpi.UserRole.fromJson((jsonSerialization['role'] as String)),
+      isArchived: jsonSerialization['isArchived'] == null
+          ? null
+          : _isc.BoolJsonExtension.fromJson(jsonSerialization['isArchived']),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -61,6 +67,8 @@ abstract class AppUser
 
   _iefjjvpi.UserRole role;
 
+  bool isArchived;
+
   DateTime createdAt;
 
   /// Returns a shallow copy of this [AppUser]
@@ -72,6 +80,7 @@ abstract class AppUser
     String? email,
     String? displayName,
     _iefjjvpi.UserRole? role,
+    bool? isArchived,
     DateTime? createdAt,
   });
   @override
@@ -83,6 +92,7 @@ abstract class AppUser
       'email': email,
       'displayName': displayName,
       'role': role.toJson(),
+      'isArchived': isArchived,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -96,6 +106,7 @@ abstract class AppUser
       'email': email,
       'displayName': displayName,
       'role': role.toJson(),
+      'isArchived': isArchived,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -115,6 +126,7 @@ class _AppUserImpl extends AppUser {
     required String email,
     required String displayName,
     required _iefjjvpi.UserRole role,
+    bool? isArchived,
     DateTime? createdAt,
   }) : super._(
          id: id,
@@ -122,6 +134,7 @@ class _AppUserImpl extends AppUser {
          email: email,
          displayName: displayName,
          role: role,
+         isArchived: isArchived,
          createdAt: createdAt,
        );
 
@@ -135,6 +148,7 @@ class _AppUserImpl extends AppUser {
     String? email,
     String? displayName,
     _iefjjvpi.UserRole? role,
+    bool? isArchived,
     DateTime? createdAt,
   }) {
     return AppUser(
@@ -143,6 +157,7 @@ class _AppUserImpl extends AppUser {
       email: email ?? this.email,
       displayName: displayName ?? this.displayName,
       role: role ?? this.role,
+      isArchived: isArchived ?? this.isArchived,
       createdAt: createdAt ?? this.createdAt,
     );
   }

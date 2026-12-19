@@ -130,6 +130,17 @@ class QuorumEndpoint extends Endpoint {
     int? requestId,
   }) => SecurityProbeService(session).run(kind, requestId: requestId);
 
+  /// Admin: sanitized list of all accounts for the team-access view.
+  Future<List<UserDirectoryEntry>> listUserDirectory(Session session) =>
+      UserService(session).listDirectory();
+
+  /// Admin: archive or restore an account by email.
+  Future<void> setUserArchived(
+    Session session,
+    String email, {
+    required bool archived,
+  }) => UserService(session).setArchived(email, archived);
+
   /// Delete the caller's account and all of their data in one step.
   Future<void> deleteMyAccount(Session session) =>
       UserService(session).deleteMyAccount();

@@ -34,6 +34,8 @@ import 'package:quantamminds_369_client/src/protocol/quorum/security_probe_kind.
     as _i48svg4j;
 import 'package:quantamminds_369_client/src/protocol/quorum/security_probe_result.dart'
     as _i9tm47w1;
+import 'package:quantamminds_369_client/src/protocol/quorum/user_directory_entry.dart'
+    as _iu1ygmqn;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -53,6 +55,28 @@ class EndpointEmailIdp extends _iaic.EndpointEmailOtpIdpBase {
 
   @override
   String get name => 'emailIdp';
+
+  @override
+  _ida.Future<_iacc.AuthSuccess> login({
+    required String email,
+    required String password,
+  }) => caller.callServerEndpoint<_iacc.AuthSuccess>(
+    'emailIdp',
+    'login',
+    {
+      'email': email,
+      'password': password,
+    },
+  );
+
+  @override
+  _ida.Future<_iacc.AuthSuccess> finishOtpLogin({
+    required String otpLoginToken,
+  }) => caller.callServerEndpoint<_iacc.AuthSuccess>(
+    'emailIdp',
+    'finishOtpLogin',
+    {'otpLoginToken': otpLoginToken},
+  );
 
   /// Starts a passwordless login by sending a one-time password to [email].
   ///
@@ -103,25 +127,6 @@ class EndpointEmailIdp extends _iaic.EndpointEmailOtpIdpBase {
     },
   );
 
-  /// Completes a passwordless login for an existing account and returns a new
-  /// session.
-  ///
-  /// Throws an [EmailAccountRequestException] in case of errors, with reason:
-  /// - [EmailAccountRequestExceptionReason.expired] if the login request has
-  ///   already expired.
-  /// - [EmailAccountRequestExceptionReason.invalid] if the [otpLoginToken] is
-  ///   invalid or no account exists for the email.
-  ///
-  /// Throws an [AuthUserBlockedException] if the auth user is blocked.
-  @override
-  _ida.Future<_iacc.AuthSuccess> finishOtpLogin({
-    required String otpLoginToken,
-  }) => caller.callServerEndpoint<_iacc.AuthSuccess>(
-    'emailIdp',
-    'finishOtpLogin',
-    {'otpLoginToken': otpLoginToken},
-  );
-
   /// Completes a passwordless login for an email without an account, by
   /// creating a new auth user with a profile and attaching the verified email
   /// to it.
@@ -148,28 +153,6 @@ class EndpointEmailIdp extends _iaic.EndpointEmailOtpIdpBase {
     'finishOtpRegistration',
     {
       'otpLoginToken': otpLoginToken,
-      'password': password,
-    },
-  );
-
-  /// Logs in the user and returns a new session.
-  ///
-  /// Throws an [EmailAccountLoginException] in case of errors, with reason:
-  /// - [EmailAccountLoginExceptionReason.invalidCredentials] if the email or
-  ///   password is incorrect.
-  /// - [EmailAccountLoginExceptionReason.tooManyAttempts] if there have been
-  ///   too many failed login attempts.
-  ///
-  /// Throws an [AuthUserBlockedException] if the auth user is blocked.
-  @override
-  _ida.Future<_iacc.AuthSuccess> login({
-    required String email,
-    required String password,
-  }) => caller.callServerEndpoint<_iacc.AuthSuccess>(
-    'emailIdp',
-    'login',
-    {
-      'email': email,
       'password': password,
     },
   );
@@ -557,6 +540,27 @@ class EndpointQuorum extends _isc.EndpointRef {
     {
       'kind': kind,
       'requestId': requestId,
+    },
+  );
+
+  /// Admin: sanitized list of all accounts for the team-access view.
+  _ida.Future<List<_iu1ygmqn.UserDirectoryEntry>> listUserDirectory() =>
+      caller.callServerEndpoint<List<_iu1ygmqn.UserDirectoryEntry>>(
+        'quorum',
+        'listUserDirectory',
+        {},
+      );
+
+  /// Admin: archive or restore an account by email.
+  _ida.Future<void> setUserArchived(
+    String email, {
+    required bool archived,
+  }) => caller.callServerEndpoint<void>(
+    'quorum',
+    'setUserArchived',
+    {
+      'email': email,
+      'archived': archived,
     },
   );
 

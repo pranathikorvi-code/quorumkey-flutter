@@ -1,0 +1,8 @@
+# Sanitized directory row for the admin "team access" view. Internal auth
+# IDs never leave the server.
+class: UserDirectoryEntry
+fields:
+  email: String
+  displayName: String
+  role: UserRole
+  isArchived: bool
