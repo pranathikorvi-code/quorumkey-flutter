@@ -173,6 +173,6 @@ Fixed demo accounts, all with password `Demo#QuorumKey2026`, created by the `see
 
 ### Build status
 
-- First build done: sign-in, console shell, admin creates request, room-code join, per-device Ed25519 signing with server verification, strict 3-of-3 quorum, hash-linked audit log (admin/auditor), request expiry (10 min).
-- Still to build: coordinated motion step (sensors_plus) + labeled web fallback, account deletion, polished empty/error states, server tests per Test criteria.
+- Done: sign-in, console shell, admin creates request, room-code join, per-device Ed25519 signing with server verification, coordinated motion step (sensors_plus shake detection + labeled "Demo fallback" tap for web/desktop, 30-second rotating signal window after all signatures), strict 3-of-3 quorum (signatures AND signal, fail-closed), hash-linked audit log (admin/auditor), request expiry (10 min), approver rejoin/resume.
+- Still to build: account deletion, admin close/archive action, polished empty/error states, server endpoint tests per Test criteria, phone-width screenshot pass.
 - Note: auth sessions are per-browser-profile — for live multi-device demos use separate browsers/devices or private windows per approver.

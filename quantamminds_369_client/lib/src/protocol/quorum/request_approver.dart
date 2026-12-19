@@ -21,6 +21,7 @@ abstract class RequestApprover
     required this.displayName,
     this.signature,
     this.signedAt,
+    this.motionConfirmedAt,
   });
 
   factory RequestApprover({
@@ -30,6 +31,7 @@ abstract class RequestApprover
     required String displayName,
     String? signature,
     DateTime? signedAt,
+    DateTime? motionConfirmedAt,
   }) = _RequestApproverImpl;
 
   factory RequestApprover.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -44,6 +46,11 @@ abstract class RequestApprover
       signedAt: jsonSerialization['signedAt'] == null
           ? null
           : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['signedAt']),
+      motionConfirmedAt: jsonSerialization['motionConfirmedAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(
+              jsonSerialization['motionConfirmedAt'],
+            ),
     );
   }
 
@@ -62,6 +69,8 @@ abstract class RequestApprover
 
   DateTime? signedAt;
 
+  DateTime? motionConfirmedAt;
+
   /// Returns a shallow copy of this [RequestApprover]
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
@@ -72,6 +81,7 @@ abstract class RequestApprover
     String? displayName,
     String? signature,
     DateTime? signedAt = const _isc.$UndefinedDateTime(),
+    DateTime? motionConfirmedAt = const _isc.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -83,6 +93,8 @@ abstract class RequestApprover
       'displayName': displayName,
       if (signature != null) 'signature': signature,
       if (signedAt != null) 'signedAt': signedAt?.toJson(),
+      if (motionConfirmedAt != null)
+        'motionConfirmedAt': motionConfirmedAt?.toJson(),
     };
   }
 
@@ -96,6 +108,8 @@ abstract class RequestApprover
       'displayName': displayName,
       if (signature != null) 'signature': signature,
       if (signedAt != null) 'signedAt': signedAt?.toJson(),
+      if (motionConfirmedAt != null)
+        'motionConfirmedAt': motionConfirmedAt?.toJson(),
     };
   }
 
@@ -115,6 +129,7 @@ class _RequestApproverImpl extends RequestApprover {
     required String displayName,
     String? signature,
     DateTime? signedAt,
+    DateTime? motionConfirmedAt,
   }) : super._(
          id: id,
          requestId: requestId,
@@ -122,6 +137,7 @@ class _RequestApproverImpl extends RequestApprover {
          displayName: displayName,
          signature: signature,
          signedAt: signedAt,
+         motionConfirmedAt: motionConfirmedAt,
        );
 
   /// Returns a shallow copy of this [RequestApprover]
@@ -135,6 +151,7 @@ class _RequestApproverImpl extends RequestApprover {
     String? displayName,
     Object? signature = _Undefined,
     DateTime? signedAt = const _isc.$UndefinedDateTime(),
+    DateTime? motionConfirmedAt = const _isc.$UndefinedDateTime(),
   }) {
     return RequestApprover(
       id: id is int? ? id : this.id,
@@ -143,6 +160,9 @@ class _RequestApproverImpl extends RequestApprover {
       displayName: displayName ?? this.displayName,
       signature: signature is String? ? signature : this.signature,
       signedAt: signedAt is _isc.UndefinedSentinel ? this.signedAt : signedAt,
+      motionConfirmedAt: motionConfirmedAt is _isc.UndefinedSentinel
+          ? this.motionConfirmedAt
+          : motionConfirmedAt,
     );
   }
 }

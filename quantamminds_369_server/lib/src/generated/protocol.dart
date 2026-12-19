@@ -13,6 +13,10 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:quantamminds_369_server/src/generated/quorum/app_user.dart'
     as _ifmsxgco;
+import 'package:quantamminds_369_server/src/generated/quorum/audit_entry.dart'
+    as _iqi9z37g;
+import 'package:quantamminds_369_server/src/generated/quorum/request_summary.dart'
+    as _iejwqcij;
 import 'package:serverpod/protocol.dart' as _isp;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
@@ -86,6 +90,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_ikvqt3ro.SigningKey?>,
           _is.getType<_i9tjr2ai.UserRole?>,
           _is.getType<List<_if48vva5.ApproverStatus>>,
+          _is.getType<List<_iejwqcij.RequestSummary>>,
+          _is.getType<List<_iqi9z37g.AuditEntry>>,
           _is.getType<List<_ifmsxgco.AppUser>>,
         ],
         modules: const [
@@ -263,6 +269,18 @@ class Protocol extends _is.DatabaseSerializationManager
           dartType: 'DateTime',
         ),
         _isp.ColumnDefinition(
+          name: 'motionNonce',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'motionDeadline',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
           name: 'createdAt',
           columnType: _isp.ColumnType.timestampWithoutTimeZone,
           isNullable: false,
@@ -388,6 +406,12 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
         _isp.ColumnDefinition(
           name: 'signedAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: true,
+          dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'motionConfirmedAt',
           columnType: _isp.ColumnType.timestampWithoutTimeZone,
           isNullable: true,
           dartType: 'DateTime?',
@@ -573,6 +597,18 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == List<_if48vva5.ApproverStatus>) {
       return (data as List)
               .map((e) => deserialize<_if48vva5.ApproverStatus>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iejwqcij.RequestSummary>) {
+      return (data as List)
+              .map((e) => deserialize<_iejwqcij.RequestSummary>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_iqi9z37g.AuditEntry>) {
+      return (data as List)
+              .map((e) => deserialize<_iqi9z37g.AuditEntry>(e))
               .toList()
           as T;
     }

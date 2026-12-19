@@ -15,5 +15,16 @@ jwtRefresh:
   - refreshAccessToken:
 greeting:
   - hello:
+quorum:
+  - getMe:
+  - createRequest:
+  - listActiveRequests:
+  - joinRoom:
+  - getRoom:
+  - registerSigningKey:
+  - signRequest:
+  - submitMotion:
+  - rejectRequest:
+  - listAudit:
 seed:
   - seedDemoAccounts:

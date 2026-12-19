@@ -18,6 +18,7 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
 import '../greetings/greeting_endpoint.dart' as _il624ik7;
+import '../quorum/quorum_endpoint.dart' as _iiniz4x8;
 import '../quorum/seed_endpoint.dart' as _ieu8g4uy;
 
 class Endpoints extends _is.EndpointDispatch {
@@ -49,6 +50,12 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'greeting',
+          null,
+        ),
+      'quorum': _iiniz4x8.QuorumEndpoint()
+        ..initialize(
+          server,
+          'quorum',
           null,
         ),
       'seed': _ieu8g4uy.SeedEndpoint()
@@ -374,6 +381,211 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     params['name'],
                   ),
+        ),
+      },
+    );
+    connectors['quorum'] = _is.EndpointConnector(
+      name: 'quorum',
+      endpoint: endpoints['quorum']!,
+      methodConnectors: {
+        'getMe': _is.MethodConnector(
+          name: 'getMe',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .getMe(session),
+        ),
+        'createRequest': _is.MethodConnector(
+          name: 'createRequest',
+          params: {
+            'title': _is.ParameterDescription(
+              name: 'title',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'description': _is.ParameterDescription(
+              name: 'description',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'targetEnvironment': _is.ParameterDescription(
+              name: 'targetEnvironment',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .createRequest(
+                    session,
+                    title: params['title'],
+                    description: params['description'],
+                    targetEnvironment: params['targetEnvironment'],
+                  ),
+        ),
+        'listActiveRequests': _is.MethodConnector(
+          name: 'listActiveRequests',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .listActiveRequests(session),
+        ),
+        'joinRoom': _is.MethodConnector(
+          name: 'joinRoom',
+          params: {
+            'roomCode': _is.ParameterDescription(
+              name: 'roomCode',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint).joinRoom(
+                    session,
+                    params['roomCode'],
+                  ),
+        ),
+        'getRoom': _is.MethodConnector(
+          name: 'getRoom',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint).getRoom(
+                    session,
+                    params['requestId'],
+                  ),
+        ),
+        'registerSigningKey': _is.MethodConnector(
+          name: 'registerSigningKey',
+          params: {
+            'publicKey': _is.ParameterDescription(
+              name: 'publicKey',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .registerSigningKey(
+                    session,
+                    params['publicKey'],
+                  ),
+        ),
+        'signRequest': _is.MethodConnector(
+          name: 'signRequest',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'keyId': _is.ParameterDescription(
+              name: 'keyId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'signature': _is.ParameterDescription(
+              name: 'signature',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async =>
+                  (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint).signRequest(
+                    session,
+                    requestId: params['requestId'],
+                    keyId: params['keyId'],
+                    signature: params['signature'],
+                  ),
+        ),
+        'submitMotion': _is.MethodConnector(
+          name: 'submitMotion',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'nonce': _is.ParameterDescription(
+              name: 'nonce',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'demoFallback': _is.ParameterDescription(
+              name: 'demoFallback',
+              type: _is.getType<bool>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .submitMotion(
+                    session,
+                    requestId: params['requestId'],
+                    nonce: params['nonce'],
+                    demoFallback: params['demoFallback'],
+                  ),
+        ),
+        'rejectRequest': _is.MethodConnector(
+          name: 'rejectRequest',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .rejectRequest(
+                    session,
+                    params['requestId'],
+                  ),
+        ),
+        'listAudit': _is.MethodConnector(
+          name: 'listAudit',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .listAudit(session),
         ),
       },
     );

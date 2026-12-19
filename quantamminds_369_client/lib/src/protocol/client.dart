@@ -16,6 +16,14 @@ import 'package:quantamminds_369_client/src/protocol/greetings/greeting.dart'
     as _ijyanmgi;
 import 'package:quantamminds_369_client/src/protocol/quorum/app_user.dart'
     as _ikfwm70i;
+import 'package:quantamminds_369_client/src/protocol/quorum/audit_entry.dart'
+    as _i5tgntze;
+import 'package:quantamminds_369_client/src/protocol/quorum/created_request.dart'
+    as _iulwn1w4;
+import 'package:quantamminds_369_client/src/protocol/quorum/request_summary.dart'
+    as _ikuwpkgi;
+import 'package:quantamminds_369_client/src/protocol/quorum/room_state.dart'
+    as _iikwm2u9;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -372,6 +380,120 @@ class EndpointGreeting extends _isc.EndpointRef {
       );
 }
 
+/// QuorumKey approval endpoints. All methods require an authenticated user;
+/// role checks are enforced here on the server (fail-closed).
+/// {@category Endpoint}
+class EndpointQuorum extends _isc.EndpointRef {
+  EndpointQuorum(_isc.EndpointCaller caller) : super(caller);
+
+  @override
+  String get name => 'quorum';
+
+  /// Returns the caller's QuorumKey profile, or null if they have no role.
+  _ida.Future<_ikfwm70i.AppUser?> getMe() =>
+      caller.callServerEndpoint<_ikfwm70i.AppUser?>(
+        'quorum',
+        'getMe',
+        {},
+      );
+
+  /// Admin: create a "Production Configuration Change" style request.
+  _ida.Future<_iulwn1w4.CreatedRequest> createRequest({
+    required String title,
+    required String description,
+    required String targetEnvironment,
+  }) => caller.callServerEndpoint<_iulwn1w4.CreatedRequest>(
+    'quorum',
+    'createRequest',
+    {
+      'title': title,
+      'description': description,
+      'targetEnvironment': targetEnvironment,
+    },
+  );
+
+  /// List pending approval requests (for homes / join screens).
+  _ida.Future<List<_ikuwpkgi.RequestSummary>> listActiveRequests() =>
+      caller.callServerEndpoint<List<_ikuwpkgi.RequestSummary>>(
+        'quorum',
+        'listActiveRequests',
+        {},
+      );
+
+  /// Join a room by its share code and return the live room state.
+  _ida.Future<_iikwm2u9.RoomState> joinRoom(String roomCode) =>
+      caller.callServerEndpoint<_iikwm2u9.RoomState>(
+        'quorum',
+        'joinRoom',
+        {'roomCode': roomCode},
+      );
+
+  /// Fetch live room state by request id (used for polling).
+  _ida.Future<_iikwm2u9.RoomState> getRoom(int requestId) =>
+      caller.callServerEndpoint<_iikwm2u9.RoomState>(
+        'quorum',
+        'getRoom',
+        {'requestId': requestId},
+      );
+
+  /// Register (or fetch) the caller's public signing key. Returns its id.
+  _ida.Future<int> registerSigningKey(String publicKey) =>
+      caller.callServerEndpoint<int>(
+        'quorum',
+        'registerSigningKey',
+        {'publicKey': publicKey},
+      );
+
+  /// Sign a request with a device-held private key. The server verifies the
+  /// Ed25519 signature against the registered public key (fail-closed).
+  _ida.Future<_iikwm2u9.RoomState> signRequest({
+    required int requestId,
+    required int keyId,
+    required String signature,
+  }) => caller.callServerEndpoint<_iikwm2u9.RoomState>(
+    'quorum',
+    'signRequest',
+    {
+      'requestId': requestId,
+      'keyId': keyId,
+      'signature': signature,
+    },
+  );
+
+  /// Approver: confirm the coordinated device signal (shake, or labeled demo
+  /// fallback) for the active motion challenge. Only the server decides when
+  /// the full quorum — signatures plus signal — is reached.
+  _ida.Future<_iikwm2u9.RoomState> submitMotion({
+    required int requestId,
+    required String nonce,
+    required bool demoFallback,
+  }) => caller.callServerEndpoint<_iikwm2u9.RoomState>(
+    'quorum',
+    'submitMotion',
+    {
+      'requestId': requestId,
+      'nonce': nonce,
+      'demoFallback': demoFallback,
+    },
+  );
+
+  /// Reject a pending request. Allowed for assigned approvers and admins.
+  _ida.Future<_iikwm2u9.RoomState> rejectRequest(int requestId) =>
+      caller.callServerEndpoint<_iikwm2u9.RoomState>(
+        'quorum',
+        'rejectRequest',
+        {'requestId': requestId},
+      );
+
+  /// Admin/Auditor: list the tamper-evident audit log (newest first).
+  _ida.Future<List<_i5tgntze.AuditEntry>> listAudit() =>
+      caller.callServerEndpoint<List<_i5tgntze.AuditEntry>>(
+        'quorum',
+        'listAudit',
+        {},
+      );
+}
+
 /// Creates the fixed set of demo accounts. Development run mode only — this
 /// endpoint must never create accounts in staging/production.
 /// {@category Endpoint}
@@ -433,6 +555,8 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointGreeting greeting = EndpointGreeting(this);
 
+  late final EndpointQuorum quorum = EndpointQuorum(this);
+
   late final EndpointSeed seed = EndpointSeed(this);
 
   late final Modules modules = Modules(this);
@@ -442,6 +566,7 @@ class Client extends _isc.ServerpodClientShared {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
     'greeting': greeting,
+    'quorum': quorum,
     'seed': seed,
   };
 

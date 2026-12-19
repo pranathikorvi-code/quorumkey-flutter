@@ -16,4 +16,7 @@ fields:
   currentUserRole: UserRole?
   currentUserName: String?
   canSign: bool
+  motionNonce: String?
+  motionDeadline: DateTime?
+  canSubmitMotion: bool
   approvers: List<ApproverStatus>

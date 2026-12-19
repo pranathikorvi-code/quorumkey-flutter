@@ -19,6 +19,7 @@ abstract class ApproverStatus
     required this.displayName,
     required this.signed,
     this.signedAt,
+    required this.motionConfirmed,
     required this.isCurrentUser,
   });
 
@@ -27,6 +28,7 @@ abstract class ApproverStatus
     required String displayName,
     required bool signed,
     DateTime? signedAt,
+    required bool motionConfirmed,
     required bool isCurrentUser,
   }) = _ApproverStatusImpl;
 
@@ -40,6 +42,9 @@ abstract class ApproverStatus
       signedAt: jsonSerialization['signedAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['signedAt']),
+      motionConfirmed: _is.BoolJsonExtension.fromJson(
+        jsonSerialization['motionConfirmed'],
+      ),
       isCurrentUser: _is.BoolJsonExtension.fromJson(
         jsonSerialization['isCurrentUser'],
       ),
@@ -54,6 +59,8 @@ abstract class ApproverStatus
 
   DateTime? signedAt;
 
+  bool motionConfirmed;
+
   bool isCurrentUser;
 
   /// Returns a shallow copy of this [ApproverStatus]
@@ -64,6 +71,7 @@ abstract class ApproverStatus
     String? displayName,
     bool? signed,
     DateTime? signedAt = const _is.$UndefinedDateTime(),
+    bool? motionConfirmed,
     bool? isCurrentUser,
   });
   @override
@@ -74,6 +82,7 @@ abstract class ApproverStatus
       'displayName': displayName,
       'signed': signed,
       if (signedAt != null) 'signedAt': signedAt?.toJson(),
+      'motionConfirmed': motionConfirmed,
       'isCurrentUser': isCurrentUser,
     };
   }
@@ -86,6 +95,7 @@ abstract class ApproverStatus
       'displayName': displayName,
       'signed': signed,
       if (signedAt != null) 'signedAt': signedAt?.toJson(),
+      'motionConfirmed': motionConfirmed,
       'isCurrentUser': isCurrentUser,
     };
   }
@@ -102,12 +112,14 @@ class _ApproverStatusImpl extends ApproverStatus {
     required String displayName,
     required bool signed,
     DateTime? signedAt,
+    required bool motionConfirmed,
     required bool isCurrentUser,
   }) : super._(
          authUserId: authUserId,
          displayName: displayName,
          signed: signed,
          signedAt: signedAt,
+         motionConfirmed: motionConfirmed,
          isCurrentUser: isCurrentUser,
        );
 
@@ -120,6 +132,7 @@ class _ApproverStatusImpl extends ApproverStatus {
     String? displayName,
     bool? signed,
     DateTime? signedAt = const _is.$UndefinedDateTime(),
+    bool? motionConfirmed,
     bool? isCurrentUser,
   }) {
     return ApproverStatus(
@@ -127,6 +140,7 @@ class _ApproverStatusImpl extends ApproverStatus {
       displayName: displayName ?? this.displayName,
       signed: signed ?? this.signed,
       signedAt: signedAt is _is.UndefinedSentinel ? this.signedAt : signedAt,
+      motionConfirmed: motionConfirmed ?? this.motionConfirmed,
       isCurrentUser: isCurrentUser ?? this.isCurrentUser,
     );
   }

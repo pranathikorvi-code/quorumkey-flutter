@@ -13,6 +13,10 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:quantamminds_369_client/src/protocol/quorum/app_user.dart'
     as _ikfwm70i;
+import 'package:quantamminds_369_client/src/protocol/quorum/audit_entry.dart'
+    as _i5tgntze;
+import 'package:quantamminds_369_client/src/protocol/quorum/request_summary.dart'
+    as _ikuwpkgi;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -86,6 +90,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_ikvqt3ro.SigningKey?>,
           _isc.getType<_i9tjr2ai.UserRole?>,
           _isc.getType<List<_if48vva5.ApproverStatus>>,
+          _isc.getType<List<_ikuwpkgi.RequestSummary>>,
+          _isc.getType<List<_i5tgntze.AuditEntry>>,
           _isc.getType<List<_ikfwm70i.AppUser>>,
         ],
         modules: const [
@@ -221,6 +227,18 @@ class Protocol extends _isc.SerializationManager
     if (t == List<_if48vva5.ApproverStatus>) {
       return (data as List)
               .map((e) => deserialize<_if48vva5.ApproverStatus>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_ikuwpkgi.RequestSummary>) {
+      return (data as List)
+              .map((e) => deserialize<_ikuwpkgi.RequestSummary>(e))
+              .toList()
+          as T;
+    }
+    if (t == List<_i5tgntze.AuditEntry>) {
+      return (data as List)
+              .map((e) => deserialize<_i5tgntze.AuditEntry>(e))
               .toList()
           as T;
     }

@@ -11,6 +11,8 @@ fields:
   status: ApprovalStatus, default=pending
   requestHash: String
   expiresAt: DateTime
+  motionNonce: String?
+  motionDeadline: DateTime?
   createdAt: DateTime, default=now
 indexes:
   approval_request_room_code_unique:

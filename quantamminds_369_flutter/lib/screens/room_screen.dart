@@ -8,6 +8,7 @@ import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import '../client.dart';
+import '../services/motion_service.dart';
 import '../services/signing_service.dart';
 import '../theme.dart';
 
@@ -28,7 +29,10 @@ class RoomScreen extends StatefulWidget {
 class _RoomScreenState extends State<RoomScreen> {
   RoomState? _state;
   Timer? _poll;
+  ShakeDetector? _shake;
+  StreamSubscription<bool>? _shakeSub;
   bool _signing = false;
+  bool _motionSending = false;
   String? _actionError;
 
   int get _requestId => _state?.requestId ?? widget.requestId!;
@@ -44,6 +48,8 @@ class _RoomScreenState extends State<RoomScreen> {
   @override
   void dispose() {
     _poll?.cancel();
+    _shakeSub?.cancel();
+    _shake?.dispose();
     super.dispose();
   }
 
@@ -55,10 +61,54 @@ class _RoomScreenState extends State<RoomScreen> {
           _state = state;
           _actionError = null;
         });
+        _syncMotionListener(state);
       }
     } catch (e) {
       // Keep showing the last known state; the next poll may succeed.
       debugPrint('Room poll failed: $e');
+    }
+  }
+
+  /// Start/stop the accelerometer listener depending on whether this device
+  /// still owes the coordinated signal.
+  void _syncMotionListener(RoomState state) {
+    if (state.canSubmitMotion && _shake == null) {
+      final detector = ShakeDetector();
+      _shake = detector;
+      detector.start();
+      _shakeSub = detector.shakes.listen((_) {
+        _submitMotion(demoFallback: false);
+      });
+    } else if (!state.canSubmitMotion && _shake != null) {
+      _shakeSub?.cancel();
+      _shakeSub = null;
+      _shake?.dispose();
+      _shake = null;
+    }
+  }
+
+  Future<void> _submitMotion({required bool demoFallback}) async {
+    final state = _state;
+    final nonce = state?.motionNonce;
+    if (state == null || nonce == null || _motionSending) return;
+    setState(() {
+      _motionSending = true;
+      _actionError = null;
+    });
+    try {
+      final newState = await client.quorum.submitMotion(
+        requestId: state.requestId,
+        nonce: nonce,
+        demoFallback: demoFallback,
+      );
+      if (mounted) setState(() => _state = newState);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _actionError = '$e');
+        _refresh();
+      }
+    } finally {
+      if (mounted) setState(() => _motionSending = false);
     }
   }
 
@@ -185,6 +235,14 @@ class _RoomScreenState extends State<RoomScreen> {
             _RequestCard(state: state),
             const SizedBox(height: 16),
             _QuorumRail(state: state),
+            if (pending && state.motionNonce != null) ...[
+              const SizedBox(height: 16),
+              _MotionCard(
+                state: state,
+                sending: _motionSending,
+                onFallback: () => _submitMotion(demoFallback: true),
+              ),
+            ],
             const SizedBox(height: 16),
             if (_actionError != null)
               Padding(
@@ -264,7 +322,9 @@ class _StatusBanner extends StatelessWidget {
       ApprovalStatus.pending => (
         Icons.hourglass_top,
         Qk.amberBright,
-        'Awaiting signatures — ${state.signedCount}/${state.quorumRequired}',
+        state.motionNonce != null
+            ? 'Signatures complete — awaiting coordinated signal'
+            : 'Awaiting signatures — ${state.signedCount}/${state.quorumRequired}',
       ),
       ApprovalStatus.approved => (
         Icons.verified,
@@ -506,20 +566,32 @@ class _ApproverRow extends StatelessWidget {
                 ),
                 Text(
                   approver.signed
-                      ? 'Signed ${_fmtTime(approver.signedAt)}'
+                      ? approver.motionConfirmed
+                            ? 'Signed · signal confirmed ${_fmtTime(approver.signedAt)}'
+                            : 'Signed · awaiting signal'
                       : approver.isCurrentUser
                       ? 'Your seat'
                       : 'Awaiting signature',
                   style: TextStyle(
                     fontSize: 12,
-                    color: approver.signed ? Qk.emerald : Qk.textMuted,
+                    color: approver.motionConfirmed
+                        ? Qk.emerald
+                        : approver.signed
+                        ? Qk.amberBright
+                        : Qk.textMuted,
                   ),
                 ),
               ],
             ),
           ),
           if (approver.signed)
-            const Icon(Icons.verified, color: Qk.emerald, size: 20)
+            Icon(
+              approver.motionConfirmed
+                  ? Icons.verified
+                  : Icons.draw_outlined,
+              color: approver.motionConfirmed ? Qk.emerald : Qk.amberBright,
+              size: 20,
+            )
           else
             Icon(
               Icons.draw_outlined,
@@ -536,5 +608,120 @@ class _ApproverRow extends StatelessWidget {
     final local = t.toLocal();
     return '${local.hour.toString().padLeft(2, '0')}:'
         '${local.minute.toString().padLeft(2, '0')}';
+  }
+}
+
+class _MotionCard extends StatelessWidget {
+  final RoomState state;
+  final bool sending;
+  final VoidCallback onFallback;
+
+  const _MotionCard({
+    required this.state,
+    required this.sending,
+    required this.onFallback,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final confirmed =
+        state.approvers.where((a) => a.motionConfirmed).length;
+    final deadline = state.motionDeadline;
+    final remaining = deadline?.difference(DateTime.now());
+    final windowLabel = remaining == null || remaining.isNegative
+        ? 'window closed'
+        : 'window closes in ${remaining.inSeconds}s';
+
+    return Card(
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: Qk.amberBright.withValues(alpha: 0.4)),
+        ),
+        padding: const EdgeInsets.all(18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.vibration, color: Qk.amberBright, size: 20),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Coordinated signal — $confirmed/${state.approvers.length} confirmed',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+                Text(
+                  windowLabel,
+                  style: const TextStyle(color: Qk.textMuted, fontSize: 12),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            const Text(
+              'All approvers must shake their devices together to finish. '
+              'This is a collaborative signal for the demo — it is not proof '
+              'of physical presence.',
+              style: TextStyle(color: Qk.textMuted, fontSize: 12, height: 1.5),
+            ),
+            const SizedBox(height: 14),
+            if (state.canSubmitMotion) ...[
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: Qk.amber.withValues(alpha: 0.1),
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(
+                    color: Qk.amberBright.withValues(alpha: 0.5),
+                  ),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.screen_rotation, color: Qk.amberBright, size: 20),
+                    SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Shake your device now — listening for motion…',
+                        style: TextStyle(fontSize: 13),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  key: const ValueKey('btn-motion-fallback'),
+                  onPressed: sending ? null : onFallback,
+                  icon: const Icon(Icons.touch_app, size: 18),
+                  label: const Text(
+                    'Demo fallback (web/desktop): tap to confirm',
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: Qk.blue,
+                    side: const BorderSide(color: Qk.blue),
+                  ),
+                ),
+              ),
+            ] else
+              Text(
+                state.currentUserRole == UserRole.approver
+                    ? 'You already confirmed — waiting for the remaining approvers…'
+                    : 'Waiting for approvers to complete the coordinated signal…',
+                style: const TextStyle(color: Qk.textMuted, fontSize: 13),
+              ),
+          ],
+        ),
+      ),
+    );
   }
 }

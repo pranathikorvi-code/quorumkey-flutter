@@ -22,6 +22,7 @@ abstract class RequestApprover
     required this.displayName,
     this.signature,
     this.signedAt,
+    this.motionConfirmedAt,
   });
 
   factory RequestApprover({
@@ -31,6 +32,7 @@ abstract class RequestApprover
     required String displayName,
     String? signature,
     DateTime? signedAt,
+    DateTime? motionConfirmedAt,
   }) = _RequestApproverImpl;
 
   factory RequestApprover.fromJson(Map<String, dynamic> jsonSerialization) {
@@ -45,6 +47,11 @@ abstract class RequestApprover
       signedAt: jsonSerialization['signedAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['signedAt']),
+      motionConfirmedAt: jsonSerialization['motionConfirmedAt'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['motionConfirmedAt'],
+            ),
     );
   }
 
@@ -65,6 +72,8 @@ abstract class RequestApprover
 
   DateTime? signedAt;
 
+  DateTime? motionConfirmedAt;
+
   @override
   _is.Table<int?> get table => t;
 
@@ -78,6 +87,7 @@ abstract class RequestApprover
     String? displayName,
     String? signature,
     DateTime? signedAt = const _is.$UndefinedDateTime(),
+    DateTime? motionConfirmedAt = const _is.$UndefinedDateTime(),
   });
   @override
   Map<String, dynamic> toJson() {
@@ -89,6 +99,8 @@ abstract class RequestApprover
       'displayName': displayName,
       if (signature != null) 'signature': signature,
       if (signedAt != null) 'signedAt': signedAt?.toJson(),
+      if (motionConfirmedAt != null)
+        'motionConfirmedAt': motionConfirmedAt?.toJson(),
     };
   }
 
@@ -102,6 +114,8 @@ abstract class RequestApprover
       'displayName': displayName,
       if (signature != null) 'signature': signature,
       if (signedAt != null) 'signedAt': signedAt?.toJson(),
+      if (motionConfirmedAt != null)
+        'motionConfirmedAt': motionConfirmedAt?.toJson(),
     };
   }
 
@@ -143,6 +157,7 @@ class _RequestApproverImpl extends RequestApprover {
     required String displayName,
     String? signature,
     DateTime? signedAt,
+    DateTime? motionConfirmedAt,
   }) : super._(
          id: id,
          requestId: requestId,
@@ -150,6 +165,7 @@ class _RequestApproverImpl extends RequestApprover {
          displayName: displayName,
          signature: signature,
          signedAt: signedAt,
+         motionConfirmedAt: motionConfirmedAt,
        );
 
   /// Returns a shallow copy of this [RequestApprover]
@@ -163,6 +179,7 @@ class _RequestApproverImpl extends RequestApprover {
     String? displayName,
     Object? signature = _Undefined,
     DateTime? signedAt = const _is.$UndefinedDateTime(),
+    DateTime? motionConfirmedAt = const _is.$UndefinedDateTime(),
   }) {
     return RequestApprover(
       id: id is int? ? id : this.id,
@@ -171,6 +188,9 @@ class _RequestApproverImpl extends RequestApprover {
       displayName: displayName ?? this.displayName,
       signature: signature is String? ? signature : this.signature,
       signedAt: signedAt is _is.UndefinedSentinel ? this.signedAt : signedAt,
+      motionConfirmedAt: motionConfirmedAt is _is.UndefinedSentinel
+          ? this.motionConfirmedAt
+          : motionConfirmedAt,
     );
   }
 }
@@ -205,6 +225,12 @@ class RequestApproverUpdateTable extends _is.UpdateTable<RequestApproverTable> {
         table.signedAt,
         value,
       );
+
+  _is.ColumnValue<DateTime, DateTime> motionConfirmedAt(DateTime? value) =>
+      _is.ColumnValue(
+        table.motionConfirmedAt,
+        value,
+      );
 }
 
 class RequestApproverTable extends _is.Table<int?> {
@@ -231,6 +257,10 @@ class RequestApproverTable extends _is.Table<int?> {
       'signedAt',
       this,
     );
+    motionConfirmedAt = _is.ColumnDateTime(
+      'motionConfirmedAt',
+      this,
+    );
   }
 
   late final RequestApproverUpdateTable updateTable;
@@ -245,6 +275,8 @@ class RequestApproverTable extends _is.Table<int?> {
 
   late final _is.ColumnDateTime signedAt;
 
+  late final _is.ColumnDateTime motionConfirmedAt;
+
   @override
   List<_is.Column> get columns => [
     id,
@@ -253,6 +285,7 @@ class RequestApproverTable extends _is.Table<int?> {
     displayName,
     signature,
     signedAt,
+    motionConfirmedAt,
   ];
 }
 

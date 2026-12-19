@@ -7,3 +7,4 @@ fields:
   displayName: String
   signature: String?
   signedAt: DateTime?
+  motionConfirmedAt: DateTime?

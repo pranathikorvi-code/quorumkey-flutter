@@ -27,6 +27,8 @@ abstract class ApprovalRequest
     _io2htw7j.ApprovalStatus? status,
     required this.requestHash,
     required this.expiresAt,
+    this.motionNonce,
+    this.motionDeadline,
     DateTime? createdAt,
   }) : status = status ?? _io2htw7j.ApprovalStatus.pending,
        createdAt = createdAt ?? DateTime.now();
@@ -42,6 +44,8 @@ abstract class ApprovalRequest
     _io2htw7j.ApprovalStatus? status,
     required String requestHash,
     required DateTime expiresAt,
+    String? motionNonce,
+    DateTime? motionDeadline,
     DateTime? createdAt,
   }) = _ApprovalRequestImpl;
 
@@ -65,6 +69,12 @@ abstract class ApprovalRequest
       expiresAt: _is.DateTimeJsonExtension.fromJson(
         jsonSerialization['expiresAt'],
       ),
+      motionNonce: jsonSerialization['motionNonce'] as String?,
+      motionDeadline: jsonSerialization['motionDeadline'] == null
+          ? null
+          : _is.DateTimeJsonExtension.fromJson(
+              jsonSerialization['motionDeadline'],
+            ),
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -96,6 +106,10 @@ abstract class ApprovalRequest
 
   DateTime expiresAt;
 
+  String? motionNonce;
+
+  DateTime? motionDeadline;
+
   DateTime createdAt;
 
   @override
@@ -115,6 +129,8 @@ abstract class ApprovalRequest
     _io2htw7j.ApprovalStatus? status,
     String? requestHash,
     DateTime? expiresAt,
+    String? motionNonce,
+    DateTime? motionDeadline = const _is.$UndefinedDateTime(),
     DateTime? createdAt,
   });
   @override
@@ -131,6 +147,8 @@ abstract class ApprovalRequest
       'status': status.toJson(),
       'requestHash': requestHash,
       'expiresAt': expiresAt.toJson(),
+      if (motionNonce != null) 'motionNonce': motionNonce,
+      if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
       'createdAt': createdAt.toJson(),
     };
   }
@@ -149,6 +167,8 @@ abstract class ApprovalRequest
       'status': status.toJson(),
       'requestHash': requestHash,
       'expiresAt': expiresAt.toJson(),
+      if (motionNonce != null) 'motionNonce': motionNonce,
+      if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
       'createdAt': createdAt.toJson(),
     };
   }
@@ -195,6 +215,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     _io2htw7j.ApprovalStatus? status,
     required String requestHash,
     required DateTime expiresAt,
+    String? motionNonce,
+    DateTime? motionDeadline,
     DateTime? createdAt,
   }) : super._(
          id: id,
@@ -207,6 +229,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
          status: status,
          requestHash: requestHash,
          expiresAt: expiresAt,
+         motionNonce: motionNonce,
+         motionDeadline: motionDeadline,
          createdAt: createdAt,
        );
 
@@ -225,6 +249,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     _io2htw7j.ApprovalStatus? status,
     String? requestHash,
     DateTime? expiresAt,
+    Object? motionNonce = _Undefined,
+    DateTime? motionDeadline = const _is.$UndefinedDateTime(),
     DateTime? createdAt,
   }) {
     return ApprovalRequest(
@@ -239,6 +265,10 @@ class _ApprovalRequestImpl extends ApprovalRequest {
       status: status ?? this.status,
       requestHash: requestHash ?? this.requestHash,
       expiresAt: expiresAt ?? this.expiresAt,
+      motionNonce: motionNonce is String? ? motionNonce : this.motionNonce,
+      motionDeadline: motionDeadline is _is.UndefinedSentinel
+          ? this.motionDeadline
+          : motionDeadline,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -299,6 +329,17 @@ class ApprovalRequestUpdateTable extends _is.UpdateTable<ApprovalRequestTable> {
         value,
       );
 
+  _is.ColumnValue<String, String> motionNonce(String? value) => _is.ColumnValue(
+    table.motionNonce,
+    value,
+  );
+
+  _is.ColumnValue<DateTime, DateTime> motionDeadline(DateTime? value) =>
+      _is.ColumnValue(
+        table.motionDeadline,
+        value,
+      );
+
   _is.ColumnValue<DateTime, DateTime> createdAt(DateTime value) =>
       _is.ColumnValue(
         table.createdAt,
@@ -348,6 +389,14 @@ class ApprovalRequestTable extends _is.Table<int?> {
       'expiresAt',
       this,
     );
+    motionNonce = _is.ColumnString(
+      'motionNonce',
+      this,
+    );
+    motionDeadline = _is.ColumnDateTime(
+      'motionDeadline',
+      this,
+    );
     createdAt = _is.ColumnDateTime(
       'createdAt',
       this,
@@ -375,6 +424,10 @@ class ApprovalRequestTable extends _is.Table<int?> {
 
   late final _is.ColumnDateTime expiresAt;
 
+  late final _is.ColumnString motionNonce;
+
+  late final _is.ColumnDateTime motionDeadline;
+
   late final _is.ColumnDateTime createdAt;
 
   @override
@@ -389,6 +442,8 @@ class ApprovalRequestTable extends _is.Table<int?> {
     status,
     requestHash,
     expiresAt,
+    motionNonce,
+    motionDeadline,
     createdAt,
   ];
 }

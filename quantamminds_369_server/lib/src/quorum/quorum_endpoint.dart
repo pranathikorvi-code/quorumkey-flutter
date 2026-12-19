@@ -14,6 +14,7 @@ class QuorumEndpoint extends Endpoint {
   static const _signPayloadPrefix = 'QuorumKey/approval/v1';
   static const _roomCodeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   static const _requestLifetime = Duration(minutes: 10);
+  static const _motionWindow = Duration(seconds: 30);
 
   @override
   bool get requireLogin => true;
@@ -225,14 +226,86 @@ class QuorumEndpoint extends Endpoint {
     );
     final signedCount = seats.where((s) => s.signature != null).length;
     if (seats.isNotEmpty && signedCount == seats.length) {
+      await _audit(
+        session,
+        requestId: requestId,
+        authUserId: authUserId,
+        action: 'signatures_complete',
+        details:
+            '$signedCount/${seats.length} signatures verified — awaiting coordinated signal',
+      );
+    }
+
+    return _roomState(session, request);
+  }
+
+  /// Approver: confirm the coordinated device signal (shake, or labeled demo
+  /// fallback) for the active motion challenge. Only the server decides when
+  /// the full quorum — signatures plus signal — is reached.
+  Future<RoomState> submitMotion(
+    Session session, {
+    required int requestId,
+    required String nonce,
+    bool demoFallback = false,
+  }) async {
+    final user = await _requireRole(session, {UserRole.approver});
+    final request = await ApprovalRequest.db.findById(session, requestId);
+    if (request == null) {
+      throw QuorumException(message: 'Request not found.');
+    }
+    await _ensurePending(session, request);
+
+    final seat = await RequestApprover.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.requestId.equals(requestId) & t.authUserId.equals(user.authUserId),
+    );
+    if (seat == null) {
+      throw QuorumException(message: 'You are not an assigned approver.');
+    }
+    if (seat.signature == null) {
+      throw QuorumException(
+        message: 'Sign the request before the signal step.',
+      );
+    }
+    if (seat.motionConfirmedAt != null) {
+      throw QuorumException(message: 'Signal already confirmed for this seat.');
+    }
+    if (request.motionNonce == null || request.motionNonce != nonce) {
+      throw QuorumException(message: 'Invalid signal challenge.');
+    }
+    final deadline = request.motionDeadline;
+    if (deadline == null || DateTime.now().isAfter(deadline)) {
+      throw QuorumException(message: 'Signal window has closed.');
+    }
+
+    seat.motionConfirmedAt = DateTime.now();
+    await RequestApprover.db.updateRow(session, seat);
+    await _audit(
+      session,
+      requestId: requestId,
+      authUserId: user.authUserId,
+      action: 'motion_confirmed',
+      details:
+          '${user.displayName} ${demoFallback ? 'used the labeled demo fallback' : 'shake detected'}',
+    );
+
+    final seats = await RequestApprover.db.find(
+      session,
+      where: (t) => t.requestId.equals(requestId),
+    );
+    final allSigned = seats.every((s) => s.signature != null);
+    final allConfirmed = seats.every((s) => s.motionConfirmedAt != null);
+    if (allSigned && allConfirmed) {
       request.status = ApprovalStatus.approved;
       await ApprovalRequest.db.updateRow(session, request);
       await _audit(
         session,
         requestId: requestId,
-        authUserId: authUserId,
+        authUserId: user.authUserId,
         action: 'quorum_reached',
-        details: '$signedCount/${seats.length} signatures verified — APPROVED',
+        details:
+            '${seats.length}/${seats.length} signatures + coordinated signal — APPROVED',
       );
     }
 
@@ -371,6 +444,14 @@ class QuorumEndpoint extends Endpoint {
     }
   }
 
+  String _newMotionNonce() {
+    final random = Random.secure();
+    return List.generate(
+      8,
+      (_) => _roomCodeAlphabet[random.nextInt(_roomCodeAlphabet.length)],
+    ).join();
+  }
+
   Future<String> _uniqueRoomCode(Session session) async {
     final random = Random.secure();
     for (var attempt = 0; attempt < 10; attempt++) {
@@ -409,6 +490,21 @@ class QuorumEndpoint extends Endpoint {
       where: (t) => t.requestId.equals(request.id!),
     );
     final signedCount = seats.where((s) => s.signature != null).length;
+    final allSigned = seats.isNotEmpty && signedCount == seats.length;
+    final allMotionConfirmed = seats.every((s) => s.motionConfirmedAt != null);
+
+    // Once every signature is verified, open (or rotate) the coordinated
+    // signal window until all approver seats confirm it.
+    if (request.status == ApprovalStatus.pending &&
+        allSigned &&
+        !allMotionConfirmed &&
+        (request.motionNonce == null ||
+            request.motionDeadline == null ||
+            DateTime.now().isAfter(request.motionDeadline!))) {
+      request.motionNonce = _newMotionNonce();
+      request.motionDeadline = DateTime.now().add(_motionWindow);
+      await ApprovalRequest.db.updateRow(session, request);
+    }
 
     AppUser? user;
     try {
@@ -426,6 +522,18 @@ class QuorumEndpoint extends Endpoint {
         mySeat != null &&
         mySeat.signature == null;
 
+    final motionActive =
+        request.status == ApprovalStatus.pending &&
+        allSigned &&
+        request.motionNonce != null &&
+        request.motionDeadline != null &&
+        DateTime.now().isBefore(request.motionDeadline!);
+    final canSubmitMotion =
+        motionActive &&
+        user?.role == UserRole.approver &&
+        mySeat != null &&
+        mySeat.motionConfirmedAt == null;
+
     return RoomState(
       requestId: request.id!,
       title: request.title,
@@ -442,6 +550,9 @@ class QuorumEndpoint extends Endpoint {
       currentUserRole: user?.role,
       currentUserName: user?.displayName,
       canSign: canSign,
+      motionNonce: request.motionNonce,
+      motionDeadline: request.motionDeadline,
+      canSubmitMotion: canSubmitMotion,
       approvers: seats
           .map(
             (s) => ApproverStatus(
@@ -449,6 +560,7 @@ class QuorumEndpoint extends Endpoint {
               displayName: s.displayName,
               signed: s.signature != null,
               signedAt: s.signedAt,
+              motionConfirmed: s.motionConfirmedAt != null,
               isCurrentUser: user != null && s.authUserId == user.authUserId,
             ),
           )

@@ -35,6 +35,9 @@ abstract class RoomState
     this.currentUserRole,
     this.currentUserName,
     required this.canSign,
+    this.motionNonce,
+    this.motionDeadline,
+    required this.canSubmitMotion,
     required this.approvers,
   });
 
@@ -54,6 +57,9 @@ abstract class RoomState
     _iefjjvpi.UserRole? currentUserRole,
     String? currentUserName,
     required bool canSign,
+    String? motionNonce,
+    DateTime? motionDeadline,
+    required bool canSubmitMotion,
     required List<_ilbkj8bw.ApproverStatus> approvers,
   }) = _RoomStateImpl;
 
@@ -86,6 +92,15 @@ abstract class RoomState
             ),
       currentUserName: jsonSerialization['currentUserName'] as String?,
       canSign: _isc.BoolJsonExtension.fromJson(jsonSerialization['canSign']),
+      motionNonce: jsonSerialization['motionNonce'] as String?,
+      motionDeadline: jsonSerialization['motionDeadline'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(
+              jsonSerialization['motionDeadline'],
+            ),
+      canSubmitMotion: _isc.BoolJsonExtension.fromJson(
+        jsonSerialization['canSubmitMotion'],
+      ),
       approvers: _icvf5xpj.Protocol()
           .deserialize<List<_ilbkj8bw.ApproverStatus>>(
             jsonSerialization['approvers'],
@@ -123,6 +138,12 @@ abstract class RoomState
 
   bool canSign;
 
+  String? motionNonce;
+
+  DateTime? motionDeadline;
+
+  bool canSubmitMotion;
+
   List<_ilbkj8bw.ApproverStatus> approvers;
 
   /// Returns a shallow copy of this [RoomState]
@@ -144,6 +165,9 @@ abstract class RoomState
     _iefjjvpi.UserRole? currentUserRole,
     String? currentUserName,
     bool? canSign,
+    String? motionNonce,
+    DateTime? motionDeadline = const _isc.$UndefinedDateTime(),
+    bool? canSubmitMotion,
     List<_ilbkj8bw.ApproverStatus>? approvers,
   });
   @override
@@ -165,6 +189,9 @@ abstract class RoomState
       if (currentUserRole != null) 'currentUserRole': currentUserRole?.toJson(),
       if (currentUserName != null) 'currentUserName': currentUserName,
       'canSign': canSign,
+      if (motionNonce != null) 'motionNonce': motionNonce,
+      if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
+      'canSubmitMotion': canSubmitMotion,
       'approvers': approvers.toJson(valueToJson: (v) => v.toJson()),
     };
   }
@@ -188,6 +215,9 @@ abstract class RoomState
       if (currentUserRole != null) 'currentUserRole': currentUserRole?.toJson(),
       if (currentUserName != null) 'currentUserName': currentUserName,
       'canSign': canSign,
+      if (motionNonce != null) 'motionNonce': motionNonce,
+      if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
+      'canSubmitMotion': canSubmitMotion,
       'approvers': approvers.toJson(valueToJson: (v) => v.toJsonForProtocol()),
     };
   }
@@ -217,6 +247,9 @@ class _RoomStateImpl extends RoomState {
     _iefjjvpi.UserRole? currentUserRole,
     String? currentUserName,
     required bool canSign,
+    String? motionNonce,
+    DateTime? motionDeadline,
+    required bool canSubmitMotion,
     required List<_ilbkj8bw.ApproverStatus> approvers,
   }) : super._(
          requestId: requestId,
@@ -234,6 +267,9 @@ class _RoomStateImpl extends RoomState {
          currentUserRole: currentUserRole,
          currentUserName: currentUserName,
          canSign: canSign,
+         motionNonce: motionNonce,
+         motionDeadline: motionDeadline,
+         canSubmitMotion: canSubmitMotion,
          approvers: approvers,
        );
 
@@ -257,6 +293,9 @@ class _RoomStateImpl extends RoomState {
     Object? currentUserRole = _Undefined,
     Object? currentUserName = _Undefined,
     bool? canSign,
+    Object? motionNonce = _Undefined,
+    DateTime? motionDeadline = const _isc.$UndefinedDateTime(),
+    bool? canSubmitMotion,
     List<_ilbkj8bw.ApproverStatus>? approvers,
   }) {
     return RoomState(
@@ -281,6 +320,11 @@ class _RoomStateImpl extends RoomState {
           ? currentUserName
           : this.currentUserName,
       canSign: canSign ?? this.canSign,
+      motionNonce: motionNonce is String? ? motionNonce : this.motionNonce,
+      motionDeadline: motionDeadline is _isc.UndefinedSentinel
+          ? this.motionDeadline
+          : motionDeadline,
+      canSubmitMotion: canSubmitMotion ?? this.canSubmitMotion,
       approvers:
           approvers ?? this.approvers.map((e0) => e0.copyWith()).toList(),
     );
