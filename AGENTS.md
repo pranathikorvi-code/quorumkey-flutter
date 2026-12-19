@@ -161,6 +161,18 @@ Chosen layout: console shell — left sidebar navigation on desktop, bottom navi
 - File upload tests: allowed vs disallowed type; private file request by another user and signed out — refused.
 - Account deletion test: data and files gone from database and storage.
 
-### Build plan
+### Demo accounts
 
-_Not yet aligned — awaiting interview before first build._
+Fixed demo accounts, all with password `Demo#QuorumKey2026`, created by the `seed.seedDemoAccounts` endpoint on app start (development mode only):
+
+- `admin@quorumkey.demo` — Alex Admin (admin)
+- `mara@quorumkey.demo` — Mara Voss (approver)
+- `dev@quorumkey.demo` — Dev Okafor (approver)
+- `sana@quorumkey.demo` — Sana Lindqvist (approver)
+- `otto@quorumkey.demo` — Otto Auditor (auditor)
+
+### Build status
+
+- First build done: sign-in, console shell, admin creates request, room-code join, per-device Ed25519 signing with server verification, strict 3-of-3 quorum, hash-linked audit log (admin/auditor), request expiry (10 min).
+- Still to build: coordinated motion step (sensors_plus) + labeled web fallback, account deletion, polished empty/error states, server tests per Test criteria.
+- Note: auth sessions are per-browser-profile — for live multi-device demos use separate browsers/devices or private windows per approver.
