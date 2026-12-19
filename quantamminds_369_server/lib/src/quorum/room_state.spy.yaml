@@ -1,9 +1,13 @@
-# Live state of an approval room, sent to clients.
+# Live state of an approval room, sent to clients. Contains only what the
+# UI needs — no internal user IDs, secrets, or storage paths.
 class: RoomState
 fields:
   requestId: int
   title: String
   description: String
+  changesSummary: String
+  productName: String
+  bankGroup: BankGroup
   targetEnvironment: String
   status: ApprovalStatus
   roomCode: String
@@ -12,7 +16,6 @@ fields:
   requestedByName: String
   quorumRequired: int
   signedCount: int
-  currentUserId: UuidValue?
   currentUserRole: UserRole?
   currentUserName: String?
   canSign: bool
@@ -20,4 +23,6 @@ fields:
   motionDeadline: DateTime?
   canSubmitMotion: bool
   evidenceName: String?
+  accessCode: String?
+  accessCodeExpiresAt: DateTime?
   approvers: List<ApproverStatus>

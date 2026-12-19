@@ -11,7 +11,7 @@ import 'home_screen.dart';
 /// Console shell (Layout B): sidebar navigation on wide screens, bottom
 /// navigation on phones.
 class ShellScreen extends StatefulWidget {
-  final AppUser user;
+  final ProfileView user;
 
   const ShellScreen({super.key, required this.user});
 
@@ -93,7 +93,7 @@ class _Sidebar extends StatelessWidget {
   final List<_NavItem> items;
   final int selected;
   final ValueChanged<int> onSelect;
-  final AppUser user;
+  final ProfileView user;
 
   const _Sidebar({
     required this.items,

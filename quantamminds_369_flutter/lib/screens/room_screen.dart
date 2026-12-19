@@ -8,6 +8,7 @@ import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../bank_group.dart';
 import '../client.dart';
 import '../services/motion_service.dart';
 import '../services/signing_service.dart';
@@ -30,6 +31,8 @@ class RoomScreen extends StatefulWidget {
 class _RoomScreenState extends State<RoomScreen> {
   RoomState? _state;
   Timer? _poll;
+  Timer? _ticker;
+  final _accessCodeCtrl = TextEditingController();
   ShakeDetector? _shake;
   StreamSubscription<bool>? _shakeSub;
   bool _signing = false;
@@ -46,11 +49,16 @@ class _RoomScreenState extends State<RoomScreen> {
     _state = widget.initial;
     _refresh();
     _poll = Timer.periodic(const Duration(seconds: 2), (_) => _refresh());
+    _ticker = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (mounted) setState(() {});
+    });
   }
 
   @override
   void dispose() {
     _poll?.cancel();
+    _ticker?.cancel();
+    _accessCodeCtrl.dispose();
     _shakeSub?.cancel();
     _shake?.dispose();
     super.dispose();
@@ -131,10 +139,27 @@ class _RoomScreenState extends State<RoomScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Qk.card,
         title: const Text('Confirm signature'),
-        content: const Text(
-          'This creates a real Ed25519 signature over this exact request '
-          'with a key stored only on this device. The server will verify '
-          'it before counting your approval.',
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Text(
+              'This creates a real Ed25519 signature over this exact request '
+              'with a key stored only on this device. The server will verify '
+              'it before counting your approval.',
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _accessCodeCtrl,
+              textCapitalization: TextCapitalization.characters,
+              maxLength: 6,
+              decoration: const InputDecoration(
+                labelText: 'Current room access code',
+                hintText: '6 characters',
+                counterText: '',
+              ),
+            ),
+          ],
         ),
         actions: [
           TextButton(
@@ -149,6 +174,12 @@ class _RoomScreenState extends State<RoomScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    final accessCode = _accessCodeCtrl.text.trim().toUpperCase();
+    _accessCodeCtrl.clear();
+    if (accessCode.length != 6) {
+      setState(() => _actionError = 'Enter the 6-character access code.');
+      return;
+    }
 
     setState(() {
       _signing = true;
@@ -165,6 +196,7 @@ class _RoomScreenState extends State<RoomScreen> {
         requestId: state.requestId,
         keyId: key.keyId,
         signature: signature,
+        accessCode: accessCode,
       );
       if (mounted) setState(() => _state = newState);
     } catch (e) {
@@ -358,6 +390,10 @@ class _RoomScreenState extends State<RoomScreen> {
             _StatusBanner(state: state),
             const SizedBox(height: 16),
             _RequestCard(state: state),
+            if (pending) ...[
+              const SizedBox(height: 16),
+              _AccessCodeCard(state: state),
+            ],
             if (state.evidenceName != null) ...[
               const SizedBox(height: 16),
               _EvidenceCard(
@@ -559,6 +595,73 @@ class _ExpiryLabel extends StatelessWidget {
   }
 }
 
+/// Live rotating access code with its countdown. The code changes every
+/// 120 seconds; signing requires the current one.
+class _AccessCodeCard extends StatelessWidget {
+  final RoomState state;
+  const _AccessCodeCard({required this.state});
+
+  @override
+  Widget build(BuildContext context) {
+    final expiresAt = state.accessCodeExpiresAt;
+    final remaining = expiresAt == null
+        ? Duration.zero
+        : expiresAt.difference(DateTime.now());
+    final seconds = remaining.isNegative ? 0 : remaining.inSeconds;
+    final mm = (seconds ~/ 60).toString().padLeft(2, '0');
+    final ss = (seconds % 60).toString().padLeft(2, '0');
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        child: Row(
+          children: [
+            const Icon(Icons.pin_outlined, color: Qk.teal, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Room access code',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+                  ),
+                  Text(
+                    'rotates every 2 minutes — required to sign',
+                    style: const TextStyle(
+                      color: Qk.textMuted,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              state.accessCode ?? '———',
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 3,
+                color: Qk.teal,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              '$mm:$ss',
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 13,
+                color: Qk.amberBright,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _RequestCard extends StatelessWidget {
   final RoomState state;
   const _RequestCard({required this.state});
@@ -584,7 +687,7 @@ class _RequestCard extends StatelessWidget {
                     border: Border.all(color: Qk.blue.withValues(alpha: 0.4)),
                   ),
                   child: Text(
-                    state.targetEnvironment.toUpperCase(),
+                    bankGroupLabel(state.bankGroup).toUpperCase(),
                     style: const TextStyle(
                       color: Qk.blue,
                       fontSize: 11,
@@ -596,6 +699,8 @@ class _RequestCard extends StatelessWidget {
                 const SizedBox(width: 10),
                 Flexible(
                   child: Text(
+                    '${state.productName.isEmpty ? '' : '${state.productName} · '}'
+                    '${state.targetEnvironment} · '
                     'requested by ${state.requestedByName}',
                     style: const TextStyle(color: Qk.textMuted, fontSize: 12),
                   ),
@@ -607,6 +712,23 @@ class _RequestCard extends StatelessWidget {
               state.description,
               style: const TextStyle(color: Qk.textMuted, height: 1.5),
             ),
+            if (state.changesSummary.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              const Text(
+                'Exact changes',
+                style: TextStyle(
+                  color: Qk.textFaint,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  letterSpacing: 0.5,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                state.changesSummary,
+                style: const TextStyle(color: Qk.text, height: 1.5),
+              ),
+            ],
             const SizedBox(height: 14),
             const Text(
               'Request hash (signed payload)',

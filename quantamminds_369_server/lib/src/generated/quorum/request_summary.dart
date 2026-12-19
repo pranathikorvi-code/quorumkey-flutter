@@ -12,12 +12,15 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod/serverpod.dart' as _is;
 import '../quorum/approval_status.dart' as _io2htw7j;
+import '../quorum/bank_group.dart' as _id2tocqu;
 
 abstract class RequestSummary
     implements _is.SerializableModel, _is.ProtocolSerialization {
   RequestSummary._({
     required this.requestId,
     required this.title,
+    required this.productName,
+    required this.bankGroup,
     required this.roomCode,
     required this.status,
     required this.expiresAt,
@@ -29,6 +32,8 @@ abstract class RequestSummary
   factory RequestSummary({
     required int requestId,
     required String title,
+    required String productName,
+    required _id2tocqu.BankGroup bankGroup,
     required String roomCode,
     required _io2htw7j.ApprovalStatus status,
     required DateTime expiresAt,
@@ -41,6 +46,10 @@ abstract class RequestSummary
     return RequestSummary(
       requestId: jsonSerialization['requestId'] as int,
       title: jsonSerialization['title'] as String,
+      productName: jsonSerialization['productName'] as String,
+      bankGroup: _id2tocqu.BankGroup.fromJson(
+        (jsonSerialization['bankGroup'] as String),
+      ),
       roomCode: jsonSerialization['roomCode'] as String,
       status: _io2htw7j.ApprovalStatus.fromJson(
         (jsonSerialization['status'] as String),
@@ -57,6 +66,10 @@ abstract class RequestSummary
   int requestId;
 
   String title;
+
+  String productName;
+
+  _id2tocqu.BankGroup bankGroup;
 
   String roomCode;
 
@@ -76,6 +89,8 @@ abstract class RequestSummary
   RequestSummary copyWith({
     int? requestId,
     String? title,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     String? roomCode,
     _io2htw7j.ApprovalStatus? status,
     DateTime? expiresAt,
@@ -89,6 +104,8 @@ abstract class RequestSummary
       '__className__': 'RequestSummary',
       'requestId': requestId,
       'title': title,
+      'productName': productName,
+      'bankGroup': bankGroup.toJson(),
       'roomCode': roomCode,
       'status': status.toJson(),
       'expiresAt': expiresAt.toJson(),
@@ -104,6 +121,8 @@ abstract class RequestSummary
       '__className__': 'RequestSummary',
       'requestId': requestId,
       'title': title,
+      'productName': productName,
+      'bankGroup': bankGroup.toJson(),
       'roomCode': roomCode,
       'status': status.toJson(),
       'expiresAt': expiresAt.toJson(),
@@ -123,6 +142,8 @@ class _RequestSummaryImpl extends RequestSummary {
   _RequestSummaryImpl({
     required int requestId,
     required String title,
+    required String productName,
+    required _id2tocqu.BankGroup bankGroup,
     required String roomCode,
     required _io2htw7j.ApprovalStatus status,
     required DateTime expiresAt,
@@ -132,6 +153,8 @@ class _RequestSummaryImpl extends RequestSummary {
   }) : super._(
          requestId: requestId,
          title: title,
+         productName: productName,
+         bankGroup: bankGroup,
          roomCode: roomCode,
          status: status,
          expiresAt: expiresAt,
@@ -147,6 +170,8 @@ class _RequestSummaryImpl extends RequestSummary {
   RequestSummary copyWith({
     int? requestId,
     String? title,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     String? roomCode,
     _io2htw7j.ApprovalStatus? status,
     DateTime? expiresAt,
@@ -157,6 +182,8 @@ class _RequestSummaryImpl extends RequestSummary {
     return RequestSummary(
       requestId: requestId ?? this.requestId,
       title: title ?? this.title,
+      productName: productName ?? this.productName,
+      bankGroup: bankGroup ?? this.bankGroup,
       roomCode: roomCode ?? this.roomCode,
       status: status ?? this.status,
       expiresAt: expiresAt ?? this.expiresAt,

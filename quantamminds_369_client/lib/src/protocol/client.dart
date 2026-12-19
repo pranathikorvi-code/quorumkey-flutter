@@ -16,12 +16,16 @@ import 'package:quantamminds_369_client/src/protocol/quorum/app_user.dart'
     as _ikfwm70i;
 import 'package:quantamminds_369_client/src/protocol/quorum/audit_chain_result.dart'
     as _i5fvpbbz;
-import 'package:quantamminds_369_client/src/protocol/quorum/audit_entry.dart'
-    as _i5tgntze;
+import 'package:quantamminds_369_client/src/protocol/quorum/audit_entry_view.dart'
+    as _ihziyf5f;
+import 'package:quantamminds_369_client/src/protocol/quorum/bank_group.dart'
+    as _int3v6uu;
 import 'package:quantamminds_369_client/src/protocol/quorum/created_request.dart'
     as _iulwn1w4;
 import 'package:quantamminds_369_client/src/protocol/quorum/evidence_upload_ticket.dart'
     as _i0qry6ej;
+import 'package:quantamminds_369_client/src/protocol/quorum/profile_view.dart'
+    as _iwscm8hz;
 import 'package:quantamminds_369_client/src/protocol/quorum/request_summary.dart'
     as _ikuwpkgi;
 import 'package:quantamminds_369_client/src/protocol/quorum/room_state.dart'
@@ -364,8 +368,10 @@ class EndpointJwtRefresh extends _iacc.EndpointRefreshJwtTokens {
       );
 }
 
-/// QuorumKey approval endpoints. All methods require an authenticated user;
-/// role checks are enforced here on the server (fail-closed).
+/// QuorumKey approval endpoints. Each method is a thin wrapper: it builds
+/// the per-session services and delegates. All permission, role, quorum,
+/// and fail-closed rules live in `lib/src/services/` — never here, and raw
+/// database rows are never returned to clients.
 /// {@category Endpoint}
 class EndpointQuorum extends _isc.EndpointRef {
   EndpointQuorum(_isc.EndpointCaller caller) : super(caller);
@@ -373,18 +379,21 @@ class EndpointQuorum extends _isc.EndpointRef {
   @override
   String get name => 'quorum';
 
-  /// Returns the caller's QuorumKey profile, or null if they have no role.
-  _ida.Future<_ikfwm70i.AppUser?> getMe() =>
-      caller.callServerEndpoint<_ikfwm70i.AppUser?>(
+  /// The caller's sanitized profile, or null if they have no QuorumKey role.
+  _ida.Future<_iwscm8hz.ProfileView?> getMe() =>
+      caller.callServerEndpoint<_iwscm8hz.ProfileView?>(
         'quorum',
         'getMe',
         {},
       );
 
-  /// Admin: create a "Production Configuration Change" style request.
+  /// Admin: create a banking approval request.
   _ida.Future<_iulwn1w4.CreatedRequest> createRequest({
     required String title,
     required String description,
+    required String changesSummary,
+    required String productName,
+    required _int3v6uu.BankGroup bankGroup,
     required String targetEnvironment,
   }) => caller.callServerEndpoint<_iulwn1w4.CreatedRequest>(
     'quorum',
@@ -392,11 +401,14 @@ class EndpointQuorum extends _isc.EndpointRef {
     {
       'title': title,
       'description': description,
+      'changesSummary': changesSummary,
+      'productName': productName,
+      'bankGroup': bankGroup,
       'targetEnvironment': targetEnvironment,
     },
   );
 
-  /// List pending approval requests (for homes / join screens).
+  /// List pending approval requests.
   _ida.Future<List<_ikuwpkgi.RequestSummary>> listActiveRequests() =>
       caller.callServerEndpoint<List<_ikuwpkgi.RequestSummary>>(
         'quorum',
@@ -404,8 +416,7 @@ class EndpointQuorum extends _isc.EndpointRef {
         {},
       );
 
-  /// Join a room by its share code and return the live room state.
-  /// Auditors are read-only on the audit log and cannot enter rooms.
+  /// Join a room by its share code (admin/approver only).
   _ida.Future<_iikwm2u9.RoomState> joinRoom(String roomCode) =>
       caller.callServerEndpoint<_iikwm2u9.RoomState>(
         'quorum',
@@ -413,8 +424,7 @@ class EndpointQuorum extends _isc.EndpointRef {
         {'roomCode': roomCode},
       );
 
-  /// Fetch live room state by request id (used for polling).
-  /// Auditors are read-only on the audit log and cannot enter rooms.
+  /// Fetch live room state by request id (admin/approver only).
   _ida.Future<_iikwm2u9.RoomState> getRoom(int requestId) =>
       caller.callServerEndpoint<_iikwm2u9.RoomState>(
         'quorum',
@@ -430,12 +440,13 @@ class EndpointQuorum extends _isc.EndpointRef {
         {'publicKey': publicKey},
       );
 
-  /// Sign a request with a device-held private key. The server verifies the
-  /// Ed25519 signature against the registered public key (fail-closed).
+  /// Sign a request. Requires the current rotating room access code and a
+  /// valid device-held Ed25519 signature (fail-closed).
   _ida.Future<_iikwm2u9.RoomState> signRequest({
     required int requestId,
     required int keyId,
     required String signature,
+    required String accessCode,
   }) => caller.callServerEndpoint<_iikwm2u9.RoomState>(
     'quorum',
     'signRequest',
@@ -443,12 +454,11 @@ class EndpointQuorum extends _isc.EndpointRef {
       'requestId': requestId,
       'keyId': keyId,
       'signature': signature,
+      'accessCode': accessCode,
     },
   );
 
-  /// Approver: confirm the coordinated device signal (shake, or labeled demo
-  /// fallback) for the active motion challenge. Only the server decides when
-  /// the full quorum — signatures plus signal — is reached.
+  /// Approver: confirm the coordinated device signal for the active window.
   _ida.Future<_iikwm2u9.RoomState> submitMotion({
     required int requestId,
     required String nonce,
@@ -463,7 +473,7 @@ class EndpointQuorum extends _isc.EndpointRef {
     },
   );
 
-  /// Reject a pending request. Allowed for assigned approvers and admins.
+  /// Reject a pending request (assigned approver or admin).
   _ida.Future<_iikwm2u9.RoomState> rejectRequest(int requestId) =>
       caller.callServerEndpoint<_iikwm2u9.RoomState>(
         'quorum',
@@ -471,8 +481,7 @@ class EndpointQuorum extends _isc.EndpointRef {
         {'requestId': requestId},
       );
 
-  /// Admin: archive a request. A pending request is closed immediately;
-  /// finished requests are archived for the record. Audit entries remain.
+  /// Admin: archive a request.
   _ida.Future<_iikwm2u9.RoomState> archiveRequest(int requestId) =>
       caller.callServerEndpoint<_iikwm2u9.RoomState>(
         'quorum',
@@ -480,8 +489,7 @@ class EndpointQuorum extends _isc.EndpointRef {
         {'requestId': requestId},
       );
 
-  /// Admin: get an upload ticket for an evidence file on a pending request.
-  /// The file type is checked before the upload is allowed.
+  /// Admin: upload ticket for an evidence file (type/size pre-checked).
   _ida.Future<_i0qry6ej.EvidenceUploadTicket> getEvidenceUploadDescription(
     int requestId,
     String fileName, {
@@ -496,7 +504,7 @@ class EndpointQuorum extends _isc.EndpointRef {
     },
   );
 
-  /// Admin: confirm an evidence upload and attach it to the request.
+  /// Admin: confirm an evidence upload (size + SHA-256 verified server-side).
   _ida.Future<_iikwm2u9.RoomState> confirmEvidenceUpload(
     int requestId,
     String path,
@@ -511,8 +519,7 @@ class EndpointQuorum extends _isc.EndpointRef {
     },
   );
 
-  /// Download URL for a request's evidence file. Allowed for the requestor,
-  /// seated approvers, and auditors — nobody else.
+  /// Download URL for a request's evidence (authorized participants only).
   _ida.Future<String> getEvidenceDownload(int requestId) =>
       caller.callServerEndpoint<String>(
         'quorum',
@@ -520,31 +527,28 @@ class EndpointQuorum extends _isc.EndpointRef {
         {'requestId': requestId},
       );
 
-  /// Delete the caller's account and all of their QuorumKey data in one step.
-  /// Pending requests they created or were seated on are cancelled first;
-  /// audit entries are kept (they hold only a user ID, not personal data).
-  _ida.Future<void> deleteMyAccount() => caller.callServerEndpoint<void>(
-    'quorum',
-    'deleteMyAccount',
-    {},
-  );
-
-  /// Admin/Auditor: list the tamper-evident audit log (newest first).
-  _ida.Future<List<_i5tgntze.AuditEntry>> listAudit() =>
-      caller.callServerEndpoint<List<_i5tgntze.AuditEntry>>(
+  /// Admin/Auditor: sanitized audit log, newest first.
+  _ida.Future<List<_ihziyf5f.AuditEntryView>> listAudit() =>
+      caller.callServerEndpoint<List<_ihziyf5f.AuditEntryView>>(
         'quorum',
         'listAudit',
         {},
       );
 
-  /// Admin/Auditor: recompute the hash chain over every audit entry and
-  /// report whether the log is intact.
+  /// Admin/Auditor: recompute the audit hash chain.
   _ida.Future<_i5fvpbbz.AuditChainResult> verifyAuditChain() =>
       caller.callServerEndpoint<_i5fvpbbz.AuditChainResult>(
         'quorum',
         'verifyAuditChain',
         {},
       );
+
+  /// Delete the caller's account and all of their data in one step.
+  _ida.Future<void> deleteMyAccount() => caller.callServerEndpoint<void>(
+    'quorum',
+    'deleteMyAccount',
+    {},
+  );
 }
 
 /// Creates the fixed set of demo accounts. Development run mode only — this

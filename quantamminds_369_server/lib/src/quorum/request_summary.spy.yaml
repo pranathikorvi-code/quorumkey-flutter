@@ -3,6 +3,8 @@ class: RequestSummary
 fields:
   requestId: int
   title: String
+  productName: String
+  bankGroup: BankGroup
   roomCode: String
   status: ApprovalStatus
   expiresAt: DateTime

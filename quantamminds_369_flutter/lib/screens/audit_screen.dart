@@ -15,7 +15,7 @@ class AuditScreen extends StatefulWidget {
 }
 
 class _AuditScreenState extends State<AuditScreen> {
-  List<AuditEntry>? _entries;
+  List<AuditEntryView>? _entries;
   String? _error;
   bool _verifying = false;
 
@@ -141,7 +141,7 @@ class _AuditScreenState extends State<AuditScreen> {
 }
 
 class _AuditRow extends StatelessWidget {
-  final AuditEntry entry;
+  final AuditEntryView entry;
   const _AuditRow({required this.entry});
 
   @override

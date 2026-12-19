@@ -1,0 +1,12 @@
+# Sanitized audit log entry for clients. The actor is a display name, never
+# an internal user ID.
+class: AuditEntryView
+fields:
+  id: int
+  requestId: int?
+  actorName: String
+  action: String
+  details: String?
+  hash: String
+  prevHash: String
+  createdAt: DateTime

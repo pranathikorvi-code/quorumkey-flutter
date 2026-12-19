@@ -46,7 +46,7 @@ class _AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<_AuthGate> {
-  AppUser? _user;
+  ProfileView? _user;
   bool _loadingProfile = false;
   String? _profileError;
 

@@ -17,12 +17,16 @@ import 'package:quantamminds_369_server/src/generated/quorum/app_user.dart'
     as _ifmsxgco;
 import 'package:quantamminds_369_server/src/generated/quorum/audit_chain_result.dart'
     as _i6ugsdc5;
-import 'package:quantamminds_369_server/src/generated/quorum/audit_entry.dart'
-    as _iqi9z37g;
+import 'package:quantamminds_369_server/src/generated/quorum/audit_entry_view.dart'
+    as _im1b4qi5;
+import 'package:quantamminds_369_server/src/generated/quorum/bank_group.dart'
+    as _ivmnz96a;
 import 'package:quantamminds_369_server/src/generated/quorum/created_request.dart'
     as _il0b7hkx;
 import 'package:quantamminds_369_server/src/generated/quorum/evidence_upload_ticket.dart'
     as _i6avtyw0;
+import 'package:quantamminds_369_server/src/generated/quorum/profile_view.dart'
+    as _io846e4k;
 import 'package:quantamminds_369_server/src/generated/quorum/request_summary.dart'
     as _iejwqcij;
 import 'package:quantamminds_369_server/src/generated/quorum/room_state.dart'
@@ -661,7 +665,7 @@ class _QuorumEndpoint {
 
   final _is.SerializationManager _serializationManager;
 
-  _ida.Future<_ifmsxgco.AppUser?> getMe(
+  _ida.Future<_io846e4k.ProfileView?> getMe(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -683,7 +687,7 @@ class _QuorumEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<_ifmsxgco.AppUser?>);
+                as _ida.Future<_io846e4k.ProfileView?>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -695,6 +699,9 @@ class _QuorumEndpoint {
     _ist.TestSessionBuilder sessionBuilder, {
     required String title,
     required String description,
+    required String changesSummary,
+    required String productName,
+    required _ivmnz96a.BankGroup bankGroup,
     required String targetEnvironment,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -711,6 +718,9 @@ class _QuorumEndpoint {
           parameters: _ist.testObjectToJson({
             'title': title,
             'description': description,
+            'changesSummary': changesSummary,
+            'productName': productName,
+            'bankGroup': bankGroup,
             'targetEnvironment': targetEnvironment,
           }),
           serializationManager: _serializationManager,
@@ -856,6 +866,7 @@ class _QuorumEndpoint {
     required int requestId,
     required int keyId,
     required String signature,
+    required String accessCode,
   }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
@@ -872,6 +883,7 @@ class _QuorumEndpoint {
             'requestId': requestId,
             'keyId': keyId,
             'signature': signature,
+            'accessCode': accessCode,
           }),
           serializationManager: _serializationManager,
         );
@@ -1092,37 +1104,7 @@ class _QuorumEndpoint {
     });
   }
 
-  _ida.Future<void> deleteMyAccount(
-    _ist.TestSessionBuilder sessionBuilder,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'quorum',
-            method: 'deleteMyAccount',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'quorum',
-          methodName: 'deleteMyAccount',
-          parameters: _ist.testObjectToJson({}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue =
-            await (_localCallContext.method.call(
-                  _localUniqueSession,
-                  _localCallContext.arguments,
-                )
-                as _ida.Future<void>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
-  }
-
-  _ida.Future<List<_iqi9z37g.AuditEntry>> listAudit(
+  _ida.Future<List<_im1b4qi5.AuditEntryView>> listAudit(
     _ist.TestSessionBuilder sessionBuilder,
   ) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
@@ -1144,7 +1126,7 @@ class _QuorumEndpoint {
                   _localUniqueSession,
                   _localCallContext.arguments,
                 )
-                as _ida.Future<List<_iqi9z37g.AuditEntry>>);
+                as _ida.Future<List<_im1b4qi5.AuditEntryView>>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
@@ -1175,6 +1157,36 @@ class _QuorumEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_i6ugsdc5.AuditChainResult>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<void> deleteMyAccount(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'quorum',
+            method: 'deleteMyAccount',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'quorum',
+          methodName: 'deleteMyAccount',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<void>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

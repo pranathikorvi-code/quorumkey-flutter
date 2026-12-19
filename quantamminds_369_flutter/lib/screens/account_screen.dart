@@ -8,7 +8,7 @@ import '../client.dart';
 import '../theme.dart';
 
 class AccountScreen extends StatelessWidget {
-  final AppUser user;
+  final ProfileView user;
 
   const AccountScreen({super.key, required this.user});
 

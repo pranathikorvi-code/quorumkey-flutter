@@ -10,6 +10,8 @@
 // ignore_for_file: invalid_use_of_internal_member
 
 // ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:quantamminds_369_server/src/generated/quorum/bank_group.dart'
+    as _ivmnz96a;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -379,6 +381,21 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'changesSummary': _is.ParameterDescription(
+              name: 'changesSummary',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'productName': _is.ParameterDescription(
+              name: 'productName',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'bankGroup': _is.ParameterDescription(
+              name: 'bankGroup',
+              type: _is.getType<_ivmnz96a.BankGroup>(),
+              nullable: false,
+            ),
             'targetEnvironment': _is.ParameterDescription(
               name: 'targetEnvironment',
               type: _is.getType<String>(),
@@ -394,6 +411,9 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     title: params['title'],
                     description: params['description'],
+                    changesSummary: params['changesSummary'],
+                    productName: params['productName'],
+                    bankGroup: params['bankGroup'],
                     targetEnvironment: params['targetEnvironment'],
                   ),
         ),
@@ -482,6 +502,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'accessCode': _is.ParameterDescription(
+              name: 'accessCode',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
           },
           call:
               (
@@ -493,6 +518,7 @@ class Endpoints extends _is.EndpointDispatch {
                     requestId: params['requestId'],
                     keyId: params['keyId'],
                     signature: params['signature'],
+                    accessCode: params['accessCode'],
                   ),
         ),
         'submitMotion': _is.MethodConnector(
@@ -645,16 +671,6 @@ class Endpoints extends _is.EndpointDispatch {
                     params['requestId'],
                   ),
         ),
-        'deleteMyAccount': _is.MethodConnector(
-          name: 'deleteMyAccount',
-          params: {},
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
-                  .deleteMyAccount(session),
-        ),
         'listAudit': _is.MethodConnector(
           name: 'listAudit',
           params: {},
@@ -674,6 +690,16 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
                   .verifyAuditChain(session),
+        ),
+        'deleteMyAccount': _is.MethodConnector(
+          name: 'deleteMyAccount',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .deleteMyAccount(session),
         ),
       },
     );

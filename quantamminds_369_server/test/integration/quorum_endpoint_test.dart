@@ -73,6 +73,9 @@ void main() {
             signedOut,
             title: 't',
             description: 'd',
+            changesSummary: 'Rotate edge cipher suites',
+            productName: 'CoreLedger',
+            bankGroup: BankGroup.coreBanking,
             targetEnvironment: 'production',
           ),
           throwsA(isA<ServerpodUnauthenticatedException>()),
@@ -99,6 +102,7 @@ void main() {
             requestId: 1,
             keyId: 1,
             signature: 'AAAA',
+            accessCode: 'XXXXXX',
           ),
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
@@ -168,6 +172,9 @@ void main() {
           asUser('admin'),
           title: 'Production Configuration Change',
           description: 'Rotate edge TLS certificates',
+          changesSummary: 'Rotate edge cipher suites',
+          productName: 'CoreLedger',
+          bankGroup: BankGroup.coreBanking,
           targetEnvironment: 'production',
         );
       });
@@ -192,6 +199,9 @@ void main() {
             asUser('auditor'),
             title: 't',
             description: 'd',
+            changesSummary: 'Rotate edge cipher suites',
+            productName: 'CoreLedger',
+            bankGroup: BankGroup.coreBanking,
             targetEnvironment: 'production',
           ),
           throwsA(isA<QuorumException>()),
@@ -232,6 +242,9 @@ void main() {
             asUser('approverA'),
             title: 't',
             description: 'd',
+            changesSummary: 'Rotate edge cipher suites',
+            productName: 'CoreLedger',
+            bankGroup: BankGroup.coreBanking,
             targetEnvironment: 'production',
           ),
           throwsA(isA<QuorumException>()),
@@ -245,6 +258,7 @@ void main() {
             requestId: created.requestId,
             keyId: 1,
             signature: 'AAAA',
+            accessCode: 'XXXXXX',
           ),
           throwsA(isA<QuorumException>()),
         );
@@ -471,6 +485,7 @@ void main() {
             requestId: created.requestId,
             keyId: 1,
             signature: 'AAAA',
+            accessCode: 'XXXXXX',
           ),
           throwsA(isA<QuorumException>()),
         );
@@ -493,12 +508,17 @@ void main() {
         () async {
           // This approver joins after the request was created, so no seat.
           await addUser('lateApprover', 'Late Approver', UserRole.approver);
+          final room = await endpoints.quorum.getRoom(
+            asUser('admin'),
+            created.requestId,
+          );
           await expectLater(
             endpoints.quorum.signRequest(
               asUser('lateApprover'),
               requestId: created.requestId,
               keyId: 1,
               signature: 'AAAA',
+              accessCode: room.accessCode!,
             ),
             throwsA(isA<QuorumException>()),
           );
@@ -522,6 +542,10 @@ void main() {
             asUser('approverA'),
             base64Encode(publicA.bytes),
           );
+          final room = await endpoints.quorum.getRoom(
+            asUser('admin'),
+            created.requestId,
+          );
 
           await expectLater(
             endpoints.quorum.signRequest(
@@ -529,6 +553,7 @@ void main() {
               requestId: created.requestId,
               keyId: keyIdA,
               signature: 'AAAA',
+              accessCode: room.accessCode!,
             ),
             throwsA(isA<QuorumException>()),
           );
@@ -545,6 +570,10 @@ void main() {
             asUser('approverA'),
             base64Encode(publicKey.bytes),
           );
+          final room = await endpoints.quorum.getRoom(
+            asUser('admin'),
+            created.requestId,
+          );
 
           await expectLater(
             endpoints.quorum.signRequest(
@@ -552,16 +581,49 @@ void main() {
               requestId: created.requestId,
               keyId: keyId,
               signature: base64Encode(List.filled(64, 7)),
+              accessCode: room.accessCode!,
             ),
             throwsA(isA<QuorumException>()),
           );
         },
       );
 
+      test('then a wrong room access code is rejected (fail closed)', () async {
+        final algorithm = Ed25519();
+        final keyPair = await algorithm.newKeyPair();
+        final publicKey = await keyPair.extractPublicKey();
+        final keyId = await endpoints.quorum.registerSigningKey(
+          asUser('approverA'),
+          base64Encode(publicKey.bytes),
+        );
+        final payload =
+            'QuorumKey/approval/v1\n'
+            'requestId=${created.requestId}\n'
+            'requestHash=${created.requestHash}';
+        final signature = await algorithm.sign(
+          utf8.encode(payload),
+          keyPair: keyPair,
+        );
+        await expectLater(
+          endpoints.quorum.signRequest(
+            asUser('approverA'),
+            requestId: created.requestId,
+            keyId: keyId,
+            signature: base64Encode(signature.bytes),
+            accessCode: 'ZZZZZZ',
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+      });
+
       test(
         'then signatures alone do not approve — the coordinated signal is required',
         () async {
           final algorithm = Ed25519();
+          final access = await endpoints.quorum.getRoom(
+            asUser('admin'),
+            created.requestId,
+          );
           for (final key in ['approverA', 'approverB', 'approverC']) {
             final keyPair = await algorithm.newKeyPair();
             final publicKey = await keyPair.extractPublicKey();
@@ -582,6 +644,7 @@ void main() {
               requestId: created.requestId,
               keyId: keyId,
               signature: base64Encode(signature.bytes),
+              accessCode: access.accessCode!,
             );
           }
 
@@ -657,6 +720,7 @@ void main() {
               requestId: created.requestId,
               keyId: 1,
               signature: 'AAAA',
+              accessCode: 'XXXXXX',
             ),
             throwsA(isA<QuorumException>()),
           );
@@ -761,6 +825,9 @@ void main() {
             asUser('admin'),
             title: 'Pending request',
             description: 'd',
+            changesSummary: 'Rotate edge cipher suites',
+            productName: 'CoreLedger',
+            bankGroup: BankGroup.coreBanking,
             targetEnvironment: 'production',
           );
           await endpoints.quorum.registerSigningKey(

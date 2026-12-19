@@ -27,8 +27,8 @@ quorum:
   - getEvidenceUploadDescription:
   - confirmEvidenceUpload:
   - getEvidenceDownload:
-  - deleteMyAccount:
   - listAudit:
   - verifyAuditChain:
+  - deleteMyAccount:
 seed:
   - seedDemoAccounts:

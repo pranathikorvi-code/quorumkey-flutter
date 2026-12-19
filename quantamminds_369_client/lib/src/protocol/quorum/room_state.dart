@@ -15,6 +15,7 @@ import 'package:quantamminds_369_client/src/protocol/protocol.dart'
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import '../quorum/approval_status.dart' as _io2htw7j;
 import '../quorum/approver_status.dart' as _ilbkj8bw;
+import '../quorum/bank_group.dart' as _id2tocqu;
 import '../quorum/user_role.dart' as _iefjjvpi;
 
 abstract class RoomState
@@ -23,6 +24,9 @@ abstract class RoomState
     required this.requestId,
     required this.title,
     required this.description,
+    required this.changesSummary,
+    required this.productName,
+    required this.bankGroup,
     required this.targetEnvironment,
     required this.status,
     required this.roomCode,
@@ -31,7 +35,6 @@ abstract class RoomState
     required this.requestedByName,
     required this.quorumRequired,
     required this.signedCount,
-    this.currentUserId,
     this.currentUserRole,
     this.currentUserName,
     required this.canSign,
@@ -39,6 +42,8 @@ abstract class RoomState
     this.motionDeadline,
     required this.canSubmitMotion,
     this.evidenceName,
+    this.accessCode,
+    this.accessCodeExpiresAt,
     required this.approvers,
   });
 
@@ -46,6 +51,9 @@ abstract class RoomState
     required int requestId,
     required String title,
     required String description,
+    required String changesSummary,
+    required String productName,
+    required _id2tocqu.BankGroup bankGroup,
     required String targetEnvironment,
     required _io2htw7j.ApprovalStatus status,
     required String roomCode,
@@ -54,7 +62,6 @@ abstract class RoomState
     required String requestedByName,
     required int quorumRequired,
     required int signedCount,
-    _isc.UuidValue? currentUserId,
     _iefjjvpi.UserRole? currentUserRole,
     String? currentUserName,
     required bool canSign,
@@ -62,6 +69,8 @@ abstract class RoomState
     DateTime? motionDeadline,
     required bool canSubmitMotion,
     String? evidenceName,
+    String? accessCode,
+    DateTime? accessCodeExpiresAt,
     required List<_ilbkj8bw.ApproverStatus> approvers,
   }) = _RoomStateImpl;
 
@@ -70,6 +79,11 @@ abstract class RoomState
       requestId: jsonSerialization['requestId'] as int,
       title: jsonSerialization['title'] as String,
       description: jsonSerialization['description'] as String,
+      changesSummary: jsonSerialization['changesSummary'] as String,
+      productName: jsonSerialization['productName'] as String,
+      bankGroup: _id2tocqu.BankGroup.fromJson(
+        (jsonSerialization['bankGroup'] as String),
+      ),
       targetEnvironment: jsonSerialization['targetEnvironment'] as String,
       status: _io2htw7j.ApprovalStatus.fromJson(
         (jsonSerialization['status'] as String),
@@ -82,11 +96,6 @@ abstract class RoomState
       requestedByName: jsonSerialization['requestedByName'] as String,
       quorumRequired: jsonSerialization['quorumRequired'] as int,
       signedCount: jsonSerialization['signedCount'] as int,
-      currentUserId: jsonSerialization['currentUserId'] == null
-          ? null
-          : _isc.UuidValueJsonExtension.fromJson(
-              jsonSerialization['currentUserId'],
-            ),
       currentUserRole: jsonSerialization['currentUserRole'] == null
           ? null
           : _iefjjvpi.UserRole.fromJson(
@@ -104,6 +113,12 @@ abstract class RoomState
         jsonSerialization['canSubmitMotion'],
       ),
       evidenceName: jsonSerialization['evidenceName'] as String?,
+      accessCode: jsonSerialization['accessCode'] as String?,
+      accessCodeExpiresAt: jsonSerialization['accessCodeExpiresAt'] == null
+          ? null
+          : _isc.DateTimeJsonExtension.fromJson(
+              jsonSerialization['accessCodeExpiresAt'],
+            ),
       approvers: _icvf5xpj.Protocol()
           .deserialize<List<_ilbkj8bw.ApproverStatus>>(
             jsonSerialization['approvers'],
@@ -116,6 +131,12 @@ abstract class RoomState
   String title;
 
   String description;
+
+  String changesSummary;
+
+  String productName;
+
+  _id2tocqu.BankGroup bankGroup;
 
   String targetEnvironment;
 
@@ -133,8 +154,6 @@ abstract class RoomState
 
   int signedCount;
 
-  _isc.UuidValue? currentUserId;
-
   _iefjjvpi.UserRole? currentUserRole;
 
   String? currentUserName;
@@ -149,6 +168,10 @@ abstract class RoomState
 
   String? evidenceName;
 
+  String? accessCode;
+
+  DateTime? accessCodeExpiresAt;
+
   List<_ilbkj8bw.ApproverStatus> approvers;
 
   /// Returns a shallow copy of this [RoomState]
@@ -158,6 +181,9 @@ abstract class RoomState
     int? requestId,
     String? title,
     String? description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     String? targetEnvironment,
     _io2htw7j.ApprovalStatus? status,
     String? roomCode,
@@ -166,7 +192,6 @@ abstract class RoomState
     String? requestedByName,
     int? quorumRequired,
     int? signedCount,
-    _isc.UuidValue? currentUserId = const _isc.$UndefinedUuidValue(),
     _iefjjvpi.UserRole? currentUserRole,
     String? currentUserName,
     bool? canSign,
@@ -174,6 +199,8 @@ abstract class RoomState
     DateTime? motionDeadline = const _isc.$UndefinedDateTime(),
     bool? canSubmitMotion,
     String? evidenceName,
+    String? accessCode,
+    DateTime? accessCodeExpiresAt = const _isc.$UndefinedDateTime(),
     List<_ilbkj8bw.ApproverStatus>? approvers,
   });
   @override
@@ -183,6 +210,9 @@ abstract class RoomState
       'requestId': requestId,
       'title': title,
       'description': description,
+      'changesSummary': changesSummary,
+      'productName': productName,
+      'bankGroup': bankGroup.toJson(),
       'targetEnvironment': targetEnvironment,
       'status': status.toJson(),
       'roomCode': roomCode,
@@ -191,7 +221,6 @@ abstract class RoomState
       'requestedByName': requestedByName,
       'quorumRequired': quorumRequired,
       'signedCount': signedCount,
-      if (currentUserId != null) 'currentUserId': currentUserId?.toJson(),
       if (currentUserRole != null) 'currentUserRole': currentUserRole?.toJson(),
       if (currentUserName != null) 'currentUserName': currentUserName,
       'canSign': canSign,
@@ -199,6 +228,9 @@ abstract class RoomState
       if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
       'canSubmitMotion': canSubmitMotion,
       if (evidenceName != null) 'evidenceName': evidenceName,
+      if (accessCode != null) 'accessCode': accessCode,
+      if (accessCodeExpiresAt != null)
+        'accessCodeExpiresAt': accessCodeExpiresAt?.toJson(),
       'approvers': approvers.toJson(valueToJson: (v) => v.toJson()),
     };
   }
@@ -210,6 +242,9 @@ abstract class RoomState
       'requestId': requestId,
       'title': title,
       'description': description,
+      'changesSummary': changesSummary,
+      'productName': productName,
+      'bankGroup': bankGroup.toJson(),
       'targetEnvironment': targetEnvironment,
       'status': status.toJson(),
       'roomCode': roomCode,
@@ -218,7 +253,6 @@ abstract class RoomState
       'requestedByName': requestedByName,
       'quorumRequired': quorumRequired,
       'signedCount': signedCount,
-      if (currentUserId != null) 'currentUserId': currentUserId?.toJson(),
       if (currentUserRole != null) 'currentUserRole': currentUserRole?.toJson(),
       if (currentUserName != null) 'currentUserName': currentUserName,
       'canSign': canSign,
@@ -226,6 +260,9 @@ abstract class RoomState
       if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
       'canSubmitMotion': canSubmitMotion,
       if (evidenceName != null) 'evidenceName': evidenceName,
+      if (accessCode != null) 'accessCode': accessCode,
+      if (accessCodeExpiresAt != null)
+        'accessCodeExpiresAt': accessCodeExpiresAt?.toJson(),
       'approvers': approvers.toJson(valueToJson: (v) => v.toJsonForProtocol()),
     };
   }
@@ -243,6 +280,9 @@ class _RoomStateImpl extends RoomState {
     required int requestId,
     required String title,
     required String description,
+    required String changesSummary,
+    required String productName,
+    required _id2tocqu.BankGroup bankGroup,
     required String targetEnvironment,
     required _io2htw7j.ApprovalStatus status,
     required String roomCode,
@@ -251,7 +291,6 @@ class _RoomStateImpl extends RoomState {
     required String requestedByName,
     required int quorumRequired,
     required int signedCount,
-    _isc.UuidValue? currentUserId,
     _iefjjvpi.UserRole? currentUserRole,
     String? currentUserName,
     required bool canSign,
@@ -259,11 +298,16 @@ class _RoomStateImpl extends RoomState {
     DateTime? motionDeadline,
     required bool canSubmitMotion,
     String? evidenceName,
+    String? accessCode,
+    DateTime? accessCodeExpiresAt,
     required List<_ilbkj8bw.ApproverStatus> approvers,
   }) : super._(
          requestId: requestId,
          title: title,
          description: description,
+         changesSummary: changesSummary,
+         productName: productName,
+         bankGroup: bankGroup,
          targetEnvironment: targetEnvironment,
          status: status,
          roomCode: roomCode,
@@ -272,7 +316,6 @@ class _RoomStateImpl extends RoomState {
          requestedByName: requestedByName,
          quorumRequired: quorumRequired,
          signedCount: signedCount,
-         currentUserId: currentUserId,
          currentUserRole: currentUserRole,
          currentUserName: currentUserName,
          canSign: canSign,
@@ -280,6 +323,8 @@ class _RoomStateImpl extends RoomState {
          motionDeadline: motionDeadline,
          canSubmitMotion: canSubmitMotion,
          evidenceName: evidenceName,
+         accessCode: accessCode,
+         accessCodeExpiresAt: accessCodeExpiresAt,
          approvers: approvers,
        );
 
@@ -291,6 +336,9 @@ class _RoomStateImpl extends RoomState {
     int? requestId,
     String? title,
     String? description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     String? targetEnvironment,
     _io2htw7j.ApprovalStatus? status,
     String? roomCode,
@@ -299,7 +347,6 @@ class _RoomStateImpl extends RoomState {
     String? requestedByName,
     int? quorumRequired,
     int? signedCount,
-    _isc.UuidValue? currentUserId = const _isc.$UndefinedUuidValue(),
     Object? currentUserRole = _Undefined,
     Object? currentUserName = _Undefined,
     bool? canSign,
@@ -307,12 +354,17 @@ class _RoomStateImpl extends RoomState {
     DateTime? motionDeadline = const _isc.$UndefinedDateTime(),
     bool? canSubmitMotion,
     Object? evidenceName = _Undefined,
+    Object? accessCode = _Undefined,
+    DateTime? accessCodeExpiresAt = const _isc.$UndefinedDateTime(),
     List<_ilbkj8bw.ApproverStatus>? approvers,
   }) {
     return RoomState(
       requestId: requestId ?? this.requestId,
       title: title ?? this.title,
       description: description ?? this.description,
+      changesSummary: changesSummary ?? this.changesSummary,
+      productName: productName ?? this.productName,
+      bankGroup: bankGroup ?? this.bankGroup,
       targetEnvironment: targetEnvironment ?? this.targetEnvironment,
       status: status ?? this.status,
       roomCode: roomCode ?? this.roomCode,
@@ -321,9 +373,6 @@ class _RoomStateImpl extends RoomState {
       requestedByName: requestedByName ?? this.requestedByName,
       quorumRequired: quorumRequired ?? this.quorumRequired,
       signedCount: signedCount ?? this.signedCount,
-      currentUserId: currentUserId is _isc.UndefinedSentinel
-          ? this.currentUserId
-          : currentUserId,
       currentUserRole: currentUserRole is _iefjjvpi.UserRole?
           ? currentUserRole
           : this.currentUserRole,
@@ -337,6 +386,10 @@ class _RoomStateImpl extends RoomState {
           : motionDeadline,
       canSubmitMotion: canSubmitMotion ?? this.canSubmitMotion,
       evidenceName: evidenceName is String? ? evidenceName : this.evidenceName,
+      accessCode: accessCode is String? ? accessCode : this.accessCode,
+      accessCodeExpiresAt: accessCodeExpiresAt is _isc.UndefinedSentinel
+          ? this.accessCodeExpiresAt
+          : accessCodeExpiresAt,
       approvers:
           approvers ?? this.approvers.map((e0) => e0.copyWith()).toList(),
     );

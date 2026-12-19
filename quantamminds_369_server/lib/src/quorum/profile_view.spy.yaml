@@ -1,0 +1,7 @@
+# Sanitized caller profile sent to clients. Internal auth IDs never leave
+# the server.
+class: ProfileView
+fields:
+  email: String
+  displayName: String
+  role: UserRole

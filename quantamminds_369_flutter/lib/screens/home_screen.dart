@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 
+import '../bank_group.dart';
 import '../client.dart';
 import '../theme.dart';
 import 'room_screen.dart';
@@ -12,7 +13,7 @@ import 'room_screen.dart';
 /// Role-based home: admin creates requests, approvers join by room code,
 /// everyone sees the active request list.
 class HomeScreen extends StatefulWidget {
-  final AppUser user;
+  final ProfileView user;
 
   const HomeScreen({super.key, required this.user});
 
@@ -23,12 +24,15 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<RequestSummary>? _requests;
   String? _error;
-  List<AuditEntry>? _auditPreview;
+  List<AuditEntryView>? _auditPreview;
   String? _auditError;
 
   final _title = TextEditingController();
   final _description = TextEditingController();
+  final _changesSummary = TextEditingController();
+  final _productName = TextEditingController();
   final _environment = TextEditingController(text: 'production');
+  BankGroup? _bankGroup;
   final _roomCode = TextEditingController();
   bool _creating = false;
   String? _createError;
@@ -51,6 +55,8 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _title.dispose();
     _description.dispose();
+    _changesSummary.dispose();
+    _productName.dispose();
     _environment.dispose();
     _roomCode.dispose();
     super.dispose();
@@ -58,13 +64,11 @@ class _HomeScreenState extends State<HomeScreen> {
 
   static const _evidenceExtensions = [
     'pdf',
-    'png',
-    'jpg',
-    'jpeg',
     'txt',
-    'log',
+    'json',
+    'yaml',
+    'yml',
     'csv',
-    'md',
   ];
 
   Future<void> _pickEvidence() async {
@@ -126,8 +130,29 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _createRequest() async {
-    if (_title.text.trim().isEmpty) {
+    final title = _title.text.trim();
+    final description = _description.text.trim();
+    final changes = _changesSummary.text.trim();
+    final product = _productName.text.trim();
+    final group = _bankGroup;
+    if (title.isEmpty) {
       setState(() => _createError = 'Please enter a title.');
+      return;
+    }
+    if (description.isEmpty) {
+      setState(() => _createError = 'Please enter a description.');
+      return;
+    }
+    if (changes.isEmpty) {
+      setState(() => _createError = 'Please summarize the exact changes.');
+      return;
+    }
+    if (product.isEmpty) {
+      setState(() => _createError = 'Please enter the product/system name.');
+      return;
+    }
+    if (group == null) {
+      setState(() => _createError = 'Please choose a banking group.');
       return;
     }
     setState(() {
@@ -137,12 +162,18 @@ class _HomeScreenState extends State<HomeScreen> {
     });
     try {
       final created = await client.quorum.createRequest(
-        title: _title.text.trim(),
-        description: _description.text.trim(),
+        title: title,
+        description: description,
+        changesSummary: changes,
+        productName: product,
+        bankGroup: group,
         targetEnvironment: _environment.text.trim(),
       );
       _title.clear();
       _description.clear();
+      _changesSummary.clear();
+      _productName.clear();
+      setState(() => _bankGroup = null);
       if (_evidenceBytes != null) {
         try {
           await _uploadEvidence(created.requestId);
@@ -264,6 +295,10 @@ class _HomeScreenState extends State<HomeScreen> {
             _CreateRequestCard(
               title: _title,
               description: _description,
+              changesSummary: _changesSummary,
+              productName: _productName,
+              bankGroup: _bankGroup,
+              onBankGroupChanged: (g) => setState(() => _bankGroup = g),
               environment: _environment,
               creating: _creating,
               error: _createError,
@@ -317,6 +352,10 @@ class _HomeScreenState extends State<HomeScreen> {
 class _CreateRequestCard extends StatelessWidget {
   final TextEditingController title;
   final TextEditingController description;
+  final TextEditingController changesSummary;
+  final TextEditingController productName;
+  final BankGroup? bankGroup;
+  final ValueChanged<BankGroup?> onBankGroupChanged;
   final TextEditingController environment;
   final bool creating;
   final String? error;
@@ -330,6 +369,10 @@ class _CreateRequestCard extends StatelessWidget {
   const _CreateRequestCard({
     required this.title,
     required this.description,
+    required this.changesSummary,
+    required this.productName,
+    required this.bankGroup,
+    required this.onBankGroupChanged,
     required this.environment,
     required this.creating,
     required this.error,
@@ -372,12 +415,49 @@ class _CreateRequestCard extends StatelessWidget {
             ),
             const SizedBox(height: 12),
             TextField(
+              key: const ValueKey('field-product'),
+              controller: productName,
+              decoration: const InputDecoration(
+                labelText: 'Product / system name',
+                hintText: 'CoreLedger, TradePlus, CardSwitch…',
+              ),
+            ),
+            const SizedBox(height: 12),
+            DropdownButtonFormField<BankGroup>(
+              key: const ValueKey('field-bank-group'),
+              initialValue: bankGroup,
+              decoration: const InputDecoration(
+                labelText: 'Banking group',
+              ),
+              hint: const Text('Select a group'),
+              items: [
+                for (final g in BankGroup.values)
+                  DropdownMenuItem(
+                    value: g,
+                    child: Text(bankGroupLabel(g)),
+                  ),
+              ],
+              onChanged: onBankGroupChanged,
+            ),
+            const SizedBox(height: 12),
+            TextField(
               key: const ValueKey('field-description'),
               controller: description,
               maxLines: 3,
               decoration: const InputDecoration(
                 labelText: 'Description',
                 hintText: 'What changes, and why does it need approval?',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('field-changes'),
+              controller: changesSummary,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Exact changes',
+                hintText:
+                    'Precisely what will be modified — approvers sign this.',
               ),
             ),
             const SizedBox(height: 12),
@@ -676,7 +756,7 @@ class _RequestTile extends StatelessWidget {
 }
 
 class _AuditPreviewCard extends StatelessWidget {
-  final List<AuditEntry>? entries;
+  final List<AuditEntryView>? entries;
   final String? error;
 
   const _AuditPreviewCard({required this.entries, required this.error});
@@ -745,7 +825,7 @@ class _AuditPreviewCard extends StatelessWidget {
 }
 
 class _AuditPreviewRow extends StatelessWidget {
-  final AuditEntry entry;
+  final AuditEntryView entry;
   const _AuditPreviewRow({required this.entry});
 
   @override

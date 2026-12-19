@@ -13,8 +13,8 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:quantamminds_369_server/src/generated/quorum/app_user.dart'
     as _ifmsxgco;
-import 'package:quantamminds_369_server/src/generated/quorum/audit_entry.dart'
-    as _iqi9z37g;
+import 'package:quantamminds_369_server/src/generated/quorum/audit_entry_view.dart'
+    as _im1b4qi5;
 import 'package:quantamminds_369_server/src/generated/quorum/request_summary.dart'
     as _iejwqcij;
 import 'package:serverpod/protocol.dart' as _isp;
@@ -29,10 +29,12 @@ import 'quorum/approval_status.dart' as _iq2dtaek;
 import 'quorum/approver_status.dart' as _if48vva5;
 import 'quorum/audit_chain_result.dart' as _ihl05kwj;
 import 'quorum/audit_entry.dart' as _in6yzbql;
+import 'quorum/audit_entry_view.dart' as _i3jt8fea;
 import 'quorum/bank_group.dart' as _iwgkabkf;
 import 'quorum/created_request.dart' as _iwo05tpr;
 import 'quorum/evidence_file.dart' as _irw48juw;
 import 'quorum/evidence_upload_ticket.dart' as _irzy3j3h;
+import 'quorum/profile_view.dart' as _iu7aqtnp;
 import 'quorum/quorum_exception.dart' as _iny87pv8;
 import 'quorum/request_approver.dart' as _imuoz6lb;
 import 'quorum/request_summary.dart' as _i20jhxuo;
@@ -46,10 +48,12 @@ export 'quorum/approval_status.dart';
 export 'quorum/approver_status.dart';
 export 'quorum/audit_chain_result.dart';
 export 'quorum/audit_entry.dart';
+export 'quorum/audit_entry_view.dart';
 export 'quorum/bank_group.dart';
 export 'quorum/created_request.dart';
 export 'quorum/evidence_file.dart';
 export 'quorum/evidence_upload_ticket.dart';
+export 'quorum/profile_view.dart';
 export 'quorum/quorum_exception.dart';
 export 'quorum/request_approver.dart';
 export 'quorum/request_summary.dart';
@@ -77,10 +81,12 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_if48vva5.ApproverStatus>,
           _is.getType<_ihl05kwj.AuditChainResult>,
           _is.getType<_in6yzbql.AuditEntry>,
+          _is.getType<_i3jt8fea.AuditEntryView>,
           _is.getType<_iwgkabkf.BankGroup>,
           _is.getType<_iwo05tpr.CreatedRequest>,
           _is.getType<_irw48juw.EvidenceFile>,
           _is.getType<_irzy3j3h.EvidenceUploadTicket>,
+          _is.getType<_iu7aqtnp.ProfileView>,
           _is.getType<_iny87pv8.QuorumException>,
           _is.getType<_imuoz6lb.RequestApprover>,
           _is.getType<_i20jhxuo.RequestSummary>,
@@ -94,10 +100,12 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_if48vva5.ApproverStatus?>,
           _is.getType<_ihl05kwj.AuditChainResult?>,
           _is.getType<_in6yzbql.AuditEntry?>,
+          _is.getType<_i3jt8fea.AuditEntryView?>,
           _is.getType<_iwgkabkf.BankGroup?>,
           _is.getType<_iwo05tpr.CreatedRequest?>,
           _is.getType<_irw48juw.EvidenceFile?>,
           _is.getType<_irzy3j3h.EvidenceUploadTicket?>,
+          _is.getType<_iu7aqtnp.ProfileView?>,
           _is.getType<_iny87pv8.QuorumException?>,
           _is.getType<_imuoz6lb.RequestApprover?>,
           _is.getType<_i20jhxuo.RequestSummary?>,
@@ -107,7 +115,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i9tjr2ai.UserRole?>,
           _is.getType<List<_if48vva5.ApproverStatus>>,
           _is.getType<List<_iejwqcij.RequestSummary>>,
-          _is.getType<List<_iqi9z37g.AuditEntry>>,
+          _is.getType<List<_im1b4qi5.AuditEntryView>>,
           _is.getType<List<_ifmsxgco.AppUser>>,
         ],
         modules: const [
@@ -122,10 +130,12 @@ class Protocol extends _is.DatabaseSerializationManager
           'ApproverStatus',
           'AuditChainResult',
           'AuditEntry',
+          'AuditEntryView',
           'BankGroup',
           'CreatedRequest',
           'EvidenceFile',
           'EvidenceUploadTicket',
+          'ProfileView',
           'QuorumException',
           'RequestApprover',
           'RequestSummary',
@@ -740,6 +750,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _in6yzbql.AuditEntry) {
       return _in6yzbql.AuditEntry.fromJson(data) as T;
     }
+    if (t == _i3jt8fea.AuditEntryView) {
+      return _i3jt8fea.AuditEntryView.fromJson(data) as T;
+    }
     if (t == _iwgkabkf.BankGroup) {
       return _iwgkabkf.BankGroup.fromJson(data) as T;
     }
@@ -751,6 +764,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _irzy3j3h.EvidenceUploadTicket) {
       return _irzy3j3h.EvidenceUploadTicket.fromJson(data) as T;
+    }
+    if (t == _iu7aqtnp.ProfileView) {
+      return _iu7aqtnp.ProfileView.fromJson(data) as T;
     }
     if (t == _iny87pv8.QuorumException) {
       return _iny87pv8.QuorumException.fromJson(data) as T;
@@ -795,6 +811,10 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_in6yzbql.AuditEntry?>()) {
       return (data != null ? _in6yzbql.AuditEntry.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_i3jt8fea.AuditEntryView?>()) {
+      return (data != null ? _i3jt8fea.AuditEntryView.fromJson(data) : null)
+          as T;
+    }
     if (t == _is.getType<_iwgkabkf.BankGroup?>()) {
       return (data != null ? _iwgkabkf.BankGroup.fromJson(data) : null) as T;
     }
@@ -810,6 +830,9 @@ class Protocol extends _is.DatabaseSerializationManager
               ? _irzy3j3h.EvidenceUploadTicket.fromJson(data)
               : null)
           as T;
+    }
+    if (t == _is.getType<_iu7aqtnp.ProfileView?>()) {
+      return (data != null ? _iu7aqtnp.ProfileView.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_iny87pv8.QuorumException?>()) {
       return (data != null ? _iny87pv8.QuorumException.fromJson(data) : null)
@@ -848,9 +871,9 @@ class Protocol extends _is.DatabaseSerializationManager
               .toList()
           as T;
     }
-    if (t == List<_iqi9z37g.AuditEntry>) {
+    if (t == List<_im1b4qi5.AuditEntryView>) {
       return (data as List)
-              .map((e) => deserialize<_iqi9z37g.AuditEntry>(e))
+              .map((e) => deserialize<_im1b4qi5.AuditEntryView>(e))
               .toList()
           as T;
     }
@@ -881,10 +904,12 @@ class Protocol extends _is.DatabaseSerializationManager
       _if48vva5.ApproverStatus => 'ApproverStatus',
       _ihl05kwj.AuditChainResult => 'AuditChainResult',
       _in6yzbql.AuditEntry => 'AuditEntry',
+      _i3jt8fea.AuditEntryView => 'AuditEntryView',
       _iwgkabkf.BankGroup => 'BankGroup',
       _iwo05tpr.CreatedRequest => 'CreatedRequest',
       _irw48juw.EvidenceFile => 'EvidenceFile',
       _irzy3j3h.EvidenceUploadTicket => 'EvidenceUploadTicket',
+      _iu7aqtnp.ProfileView => 'ProfileView',
       _iny87pv8.QuorumException => 'QuorumException',
       _imuoz6lb.RequestApprover => 'RequestApprover',
       _i20jhxuo.RequestSummary => 'RequestSummary',
@@ -921,6 +946,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'AuditChainResult';
       case _in6yzbql.AuditEntry():
         return 'AuditEntry';
+      case _i3jt8fea.AuditEntryView():
+        return 'AuditEntryView';
       case _iwgkabkf.BankGroup():
         return 'BankGroup';
       case _iwo05tpr.CreatedRequest():
@@ -929,6 +956,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'EvidenceFile';
       case _irzy3j3h.EvidenceUploadTicket():
         return 'EvidenceUploadTicket';
+      case _iu7aqtnp.ProfileView():
+        return 'ProfileView';
       case _iny87pv8.QuorumException():
         return 'QuorumException';
       case _imuoz6lb.RequestApprover():
@@ -987,6 +1016,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'AuditEntry') {
       return deserialize<_in6yzbql.AuditEntry>(data['data']);
     }
+    if (dataClassName == 'AuditEntryView') {
+      return deserialize<_i3jt8fea.AuditEntryView>(data['data']);
+    }
     if (dataClassName == 'BankGroup') {
       return deserialize<_iwgkabkf.BankGroup>(data['data']);
     }
@@ -998,6 +1030,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'EvidenceUploadTicket') {
       return deserialize<_irzy3j3h.EvidenceUploadTicket>(data['data']);
+    }
+    if (dataClassName == 'ProfileView') {
+      return deserialize<_iu7aqtnp.ProfileView>(data['data']);
     }
     if (dataClassName == 'QuorumException') {
       return deserialize<_iny87pv8.QuorumException>(data['data']);
