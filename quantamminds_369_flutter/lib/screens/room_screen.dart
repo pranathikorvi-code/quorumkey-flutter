@@ -402,15 +402,30 @@ class _RoomScreenState extends State<RoomScreen> {
                   label: const Text('Review & sign this request'),
                 )
               else if (state.currentUserRole == UserRole.approver)
-                const Card(
-                  child: Padding(
-                    padding: EdgeInsets.all(16),
-                    child: Text(
-                      'Waiting for your turn — this room is live. '
-                      'Pull to refresh if your seat does not appear.',
-                      style: TextStyle(color: Qk.textMuted),
-                    ),
-                  ),
+                Builder(
+                  builder: (context) {
+                    final mySeat = state.approvers
+                        .where((a) => a.isCurrentUser)
+                        .firstOrNull;
+                    final message = mySeat == null
+                        ? 'You are not an assigned approver on this request. '
+                              'Only the seated approvers can sign — contact '
+                              'the requestor if you believe this is a mistake.'
+                        : mySeat.signed
+                        ? 'You already signed this request — waiting for the '
+                              'remaining approvers.'
+                        : 'Waiting for your turn — this room is live. '
+                              'Pull to refresh if your seat does not appear.';
+                    return Card(
+                      child: Padding(
+                        padding: const EdgeInsets.all(16),
+                        child: Text(
+                          message,
+                          style: const TextStyle(color: Qk.textMuted),
+                        ),
+                      ),
+                    );
+                  },
                 )
               else if (state.currentUserRole == UserRole.admin)
                 const Card(

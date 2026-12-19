@@ -145,6 +145,10 @@ void main() {
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
         await expectLater(
+          endpoints.quorum.verifyAuditChain(signedOut),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
           endpoints.quorum.deleteMyAccount(signedOut),
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
@@ -190,6 +194,17 @@ void main() {
             description: 'd',
             targetEnvironment: 'production',
           ),
+          throwsA(isA<QuorumException>()),
+        );
+      });
+
+      test('then auditor cannot enter rooms', () async {
+        await expectLater(
+          endpoints.quorum.joinRoom(asUser('auditor'), 'ANYCODE'),
+          throwsA(isA<QuorumException>()),
+        );
+        await expectLater(
+          endpoints.quorum.getRoom(asUser('auditor'), created.requestId),
           throwsA(isA<QuorumException>()),
         );
       });
@@ -328,6 +343,44 @@ void main() {
         expect(ticket.path, startsWith('requests/${created.requestId}/'));
         expect(ticket.uploadDescription, isNotEmpty);
       });
+
+      test(
+        'then oversized evidence is refused at ticket and confirm',
+        () async {
+          await expectLater(
+            endpoints.quorum.getEvidenceUploadDescription(
+              asUser('admin'),
+              created.requestId,
+              'big.pdf',
+              fileSizeBytes: 11 * 1024 * 1024,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+
+          // A file over the limit that reached storage anyway is deleted and
+          // refused at confirm time.
+          final path = 'requests/${created.requestId}/evidence-big.pdf';
+          final big = Uint8List(10 * 1024 * 1024 + 1);
+          await session.storage.storeFile(
+            storageId: 'private',
+            path: path,
+            byteData: ByteData.view(big.buffer),
+          );
+          await expectLater(
+            endpoints.quorum.confirmEvidenceUpload(
+              asUser('admin'),
+              created.requestId,
+              path,
+              'big.pdf',
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+          expect(
+            await session.storage.fileExists(storageId: 'private', path: path),
+            isFalse,
+          );
+        },
+      );
 
       test(
         'then confirming an upload that never happened is refused',
@@ -627,6 +680,33 @@ void main() {
           );
         },
       );
+
+      test('then the audit chain verifies and detects tampering', () async {
+        final ok = await endpoints.quorum.verifyAuditChain(asUser('admin'));
+        expect(ok.valid, isTrue);
+        expect(ok.checked, greaterThanOrEqualTo(1));
+
+        await expectLater(
+          endpoints.quorum.verifyAuditChain(asUser('approverA')),
+          throwsA(isA<QuorumException>()),
+        );
+
+        // Tamper with a stored entry directly — verification must notice.
+        final entries = await AuditEntry.db.find(
+          session,
+          orderBy: (t) => t.id.asc(),
+        );
+        final victim = entries.first;
+        await AuditEntry.db.updateRow(
+          session,
+          victim..details = 'tampered',
+        );
+        final bad = await endpoints.quorum.verifyAuditChain(
+          asUser('auditor'),
+        );
+        expect(bad.valid, isFalse);
+        expect(bad.firstBadId, victim.id);
+      });
 
       test('then expired requests leave the active list', () async {
         // Force the request past its deadline directly in the database.

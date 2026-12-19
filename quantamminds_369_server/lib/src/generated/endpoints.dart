@@ -17,7 +17,6 @@ import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
 import '../auth/email_idp_endpoint.dart' as _iuc1hd5t;
 import '../auth/jwt_refresh_endpoint.dart' as _inwq3ztq;
-import '../greetings/greeting_endpoint.dart' as _il624ik7;
 import '../quorum/quorum_endpoint.dart' as _iiniz4x8;
 import '../quorum/seed_endpoint.dart' as _ieu8g4uy;
 
@@ -44,12 +43,6 @@ class Endpoints extends _is.EndpointDispatch {
         ..initialize(
           server,
           'jwtRefresh',
-          null,
-        ),
-      'greeting': _il624ik7.GreetingEndpoint()
-        ..initialize(
-          server,
-          'greeting',
           null,
         ),
       'quorum': _iiniz4x8.QuorumEndpoint()
@@ -359,31 +352,6 @@ class Endpoints extends _is.EndpointDispatch {
         ),
       },
     );
-    connectors['greeting'] = _is.EndpointConnector(
-      name: 'greeting',
-      endpoint: endpoints['greeting']!,
-      methodConnectors: {
-        'hello': _is.MethodConnector(
-          name: 'hello',
-          params: {
-            'name': _is.ParameterDescription(
-              name: 'name',
-              type: _is.getType<String>(),
-              nullable: false,
-            ),
-          },
-          call:
-              (
-                _is.Session session,
-                Map<String, dynamic> params,
-              ) async =>
-                  (endpoints['greeting'] as _il624ik7.GreetingEndpoint).hello(
-                    session,
-                    params['name'],
-                  ),
-        ),
-      },
-    );
     connectors['quorum'] = _is.EndpointConnector(
       name: 'quorum',
       endpoint: endpoints['quorum']!,
@@ -609,6 +577,11 @@ class Endpoints extends _is.EndpointDispatch {
               type: _is.getType<String>(),
               nullable: false,
             ),
+            'fileSizeBytes': _is.ParameterDescription(
+              name: 'fileSizeBytes',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
           },
           call:
               (
@@ -619,6 +592,7 @@ class Endpoints extends _is.EndpointDispatch {
                     session,
                     params['requestId'],
                     params['fileName'],
+                    fileSizeBytes: params['fileSizeBytes'],
                   ),
         ),
         'confirmEvidenceUpload': _is.MethodConnector(
@@ -690,6 +664,16 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
                   .listAudit(session),
+        ),
+        'verifyAuditChain': _is.MethodConnector(
+          name: 'verifyAuditChain',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .verifyAuditChain(session),
         ),
       },
     );

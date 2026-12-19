@@ -13,8 +13,6 @@ emailIdp:
   - hasAccount:
 jwtRefresh:
   - refreshAccessToken:
-greeting:
-  - hello:
 quorum:
   - getMe:
   - createRequest:
@@ -31,5 +29,6 @@ quorum:
   - getEvidenceDownload:
   - deleteMyAccount:
   - listAudit:
+  - verifyAuditChain:
 seed:
   - seedDemoAccounts:

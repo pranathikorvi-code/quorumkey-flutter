@@ -23,11 +23,11 @@ import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
 import 'package:serverpod_auth_idp_server/serverpod_auth_idp_server.dart'
     as _iais;
-import 'greetings/greeting.dart' as _izw8z7ou;
 import 'quorum/app_user.dart' as _iwx9kx8t;
 import 'quorum/approval_request.dart' as _i9kyjxz7;
 import 'quorum/approval_status.dart' as _iq2dtaek;
 import 'quorum/approver_status.dart' as _if48vva5;
+import 'quorum/audit_chain_result.dart' as _ihl05kwj;
 import 'quorum/audit_entry.dart' as _in6yzbql;
 import 'quorum/created_request.dart' as _iwo05tpr;
 import 'quorum/evidence_upload_ticket.dart' as _irzy3j3h;
@@ -37,11 +37,11 @@ import 'quorum/request_summary.dart' as _i20jhxuo;
 import 'quorum/room_state.dart' as _iicgsr6s;
 import 'quorum/signing_key.dart' as _ikvqt3ro;
 import 'quorum/user_role.dart' as _i9tjr2ai;
-export 'greetings/greeting.dart';
 export 'quorum/app_user.dart';
 export 'quorum/approval_request.dart';
 export 'quorum/approval_status.dart';
 export 'quorum/approver_status.dart';
+export 'quorum/audit_chain_result.dart';
 export 'quorum/audit_entry.dart';
 export 'quorum/created_request.dart';
 export 'quorum/evidence_upload_ticket.dart';
@@ -65,11 +65,11 @@ class Protocol extends _is.DatabaseSerializationManager
       _is.ProtocolDeserialization.cached(
         this,
         types: const [
-          _is.getType<_izw8z7ou.Greeting>,
           _is.getType<_iwx9kx8t.AppUser>,
           _is.getType<_i9kyjxz7.ApprovalRequest>,
           _is.getType<_iq2dtaek.ApprovalStatus>,
           _is.getType<_if48vva5.ApproverStatus>,
+          _is.getType<_ihl05kwj.AuditChainResult>,
           _is.getType<_in6yzbql.AuditEntry>,
           _is.getType<_iwo05tpr.CreatedRequest>,
           _is.getType<_irzy3j3h.EvidenceUploadTicket>,
@@ -79,11 +79,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_iicgsr6s.RoomState>,
           _is.getType<_ikvqt3ro.SigningKey>,
           _is.getType<_i9tjr2ai.UserRole>,
-          _is.getType<_izw8z7ou.Greeting?>,
           _is.getType<_iwx9kx8t.AppUser?>,
           _is.getType<_i9kyjxz7.ApprovalRequest?>,
           _is.getType<_iq2dtaek.ApprovalStatus?>,
           _is.getType<_if48vva5.ApproverStatus?>,
+          _is.getType<_ihl05kwj.AuditChainResult?>,
           _is.getType<_in6yzbql.AuditEntry?>,
           _is.getType<_iwo05tpr.CreatedRequest?>,
           _is.getType<_irzy3j3h.EvidenceUploadTicket?>,
@@ -104,11 +104,11 @@ class Protocol extends _is.DatabaseSerializationManager
           _isp.Protocol.new,
         ],
         classNames: const [
-          'Greeting',
           'AppUser',
           'ApprovalRequest',
           'ApprovalStatus',
           'ApproverStatus',
+          'AuditChainResult',
           'AuditEntry',
           'CreatedRequest',
           'EvidenceUploadTicket',
@@ -526,9 +526,6 @@ class Protocol extends _is.DatabaseSerializationManager
       }
     }
 
-    if (t == _izw8z7ou.Greeting) {
-      return _izw8z7ou.Greeting.fromJson(data) as T;
-    }
     if (t == _iwx9kx8t.AppUser) {
       return _iwx9kx8t.AppUser.fromJson(data) as T;
     }
@@ -540,6 +537,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _if48vva5.ApproverStatus) {
       return _if48vva5.ApproverStatus.fromJson(data) as T;
+    }
+    if (t == _ihl05kwj.AuditChainResult) {
+      return _ihl05kwj.AuditChainResult.fromJson(data) as T;
     }
     if (t == _in6yzbql.AuditEntry) {
       return _in6yzbql.AuditEntry.fromJson(data) as T;
@@ -568,9 +568,6 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i9tjr2ai.UserRole) {
       return _i9tjr2ai.UserRole.fromJson(data) as T;
     }
-    if (t == _is.getType<_izw8z7ou.Greeting?>()) {
-      return (data != null ? _izw8z7ou.Greeting.fromJson(data) : null) as T;
-    }
     if (t == _is.getType<_iwx9kx8t.AppUser?>()) {
       return (data != null ? _iwx9kx8t.AppUser.fromJson(data) : null) as T;
     }
@@ -584,6 +581,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_if48vva5.ApproverStatus?>()) {
       return (data != null ? _if48vva5.ApproverStatus.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_ihl05kwj.AuditChainResult?>()) {
+      return (data != null ? _ihl05kwj.AuditChainResult.fromJson(data) : null)
           as T;
     }
     if (t == _is.getType<_in6yzbql.AuditEntry?>()) {
@@ -659,11 +660,11 @@ class Protocol extends _is.DatabaseSerializationManager
 
   static String? getClassNameForType(Type type) {
     return switch (type) {
-      _izw8z7ou.Greeting => 'Greeting',
       _iwx9kx8t.AppUser => 'AppUser',
       _i9kyjxz7.ApprovalRequest => 'ApprovalRequest',
       _iq2dtaek.ApprovalStatus => 'ApprovalStatus',
       _if48vva5.ApproverStatus => 'ApproverStatus',
+      _ihl05kwj.AuditChainResult => 'AuditChainResult',
       _in6yzbql.AuditEntry => 'AuditEntry',
       _iwo05tpr.CreatedRequest => 'CreatedRequest',
       _irzy3j3h.EvidenceUploadTicket => 'EvidenceUploadTicket',
@@ -690,8 +691,6 @@ class Protocol extends _is.DatabaseSerializationManager
     }
 
     switch (data) {
-      case _izw8z7ou.Greeting():
-        return 'Greeting';
       case _iwx9kx8t.AppUser():
         return 'AppUser';
       case _i9kyjxz7.ApprovalRequest():
@@ -700,6 +699,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'ApprovalStatus';
       case _if48vva5.ApproverStatus():
         return 'ApproverStatus';
+      case _ihl05kwj.AuditChainResult():
+        return 'AuditChainResult';
       case _in6yzbql.AuditEntry():
         return 'AuditEntry';
       case _iwo05tpr.CreatedRequest():
@@ -744,9 +745,6 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName is! String) {
       return super.deserializeByClassName(data);
     }
-    if (dataClassName == 'Greeting') {
-      return deserialize<_izw8z7ou.Greeting>(data['data']);
-    }
     if (dataClassName == 'AppUser') {
       return deserialize<_iwx9kx8t.AppUser>(data['data']);
     }
@@ -758,6 +756,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'ApproverStatus') {
       return deserialize<_if48vva5.ApproverStatus>(data['data']);
+    }
+    if (dataClassName == 'AuditChainResult') {
+      return deserialize<_ihl05kwj.AuditChainResult>(data['data']);
     }
     if (dataClassName == 'AuditEntry') {
       return deserialize<_in6yzbql.AuditEntry>(data['data']);

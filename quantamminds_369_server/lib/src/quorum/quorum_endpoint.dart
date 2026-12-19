@@ -25,6 +25,7 @@ class QuorumEndpoint extends Endpoint {
     'csv',
     'md',
   };
+  static const _maxEvidenceBytes = 10 * 1024 * 1024;
 
   @override
   bool get requireLogin => true;
@@ -124,8 +125,9 @@ class QuorumEndpoint extends Endpoint {
   }
 
   /// Join a room by its share code and return the live room state.
+  /// Auditors are read-only on the audit log and cannot enter rooms.
   Future<RoomState> joinRoom(Session session, String roomCode) async {
-    await _requireAppUser(session);
+    await _requireRole(session, {UserRole.admin, UserRole.approver});
     final code = roomCode.trim().toUpperCase();
     final request = await ApprovalRequest.db.findFirstRow(
       session,
@@ -138,8 +140,9 @@ class QuorumEndpoint extends Endpoint {
   }
 
   /// Fetch live room state by request id (used for polling).
+  /// Auditors are read-only on the audit log and cannot enter rooms.
   Future<RoomState> getRoom(Session session, int requestId) async {
-    await _requireAppUser(session);
+    await _requireRole(session, {UserRole.admin, UserRole.approver});
     final request = await ApprovalRequest.db.findById(session, requestId);
     if (request == null) {
       throw QuorumException(message: 'Request not found.');
@@ -386,14 +389,23 @@ class QuorumEndpoint extends Endpoint {
   Future<EvidenceUploadTicket> getEvidenceUploadDescription(
     Session session,
     int requestId,
-    String fileName,
-  ) async {
+    String fileName, {
+    int? fileSizeBytes,
+  }) async {
     await _requireRole(session, {UserRole.admin});
     final request = await ApprovalRequest.db.findById(session, requestId);
     if (request == null) {
       throw QuorumException(message: 'Request not found.');
     }
     await _ensurePending(session, request);
+
+    if (fileSizeBytes != null && fileSizeBytes > _maxEvidenceBytes) {
+      throw QuorumException(
+        message:
+            'File too large. Evidence must be '
+            '${_maxEvidenceBytes ~/ (1024 * 1024)} MB or smaller.',
+      );
+    }
 
     final ext = fileName.trim().split('.').last.toLowerCase();
     if (fileName.trim().isEmpty ||
@@ -441,6 +453,18 @@ class QuorumEndpoint extends Endpoint {
     );
     if (!exists) {
       throw QuorumException(message: 'Evidence upload not found.');
+    }
+    final uploaded = await session.storage.retrieveFile(
+      storageId: 'private',
+      path: path,
+    );
+    if (uploaded.lengthInBytes > _maxEvidenceBytes) {
+      await session.storage.deleteFile(storageId: 'private', path: path);
+      throw QuorumException(
+        message:
+            'File too large. Evidence must be '
+            '${_maxEvidenceBytes ~/ (1024 * 1024)} MB or smaller.',
+      );
     }
 
     request
@@ -566,6 +590,60 @@ class QuorumEndpoint extends Endpoint {
       session,
       orderBy: (t) => t.id.desc(),
       limit: 100,
+    );
+  }
+
+  /// Admin/Auditor: recompute the hash chain over every audit entry and
+  /// report whether the log is intact.
+  Future<AuditChainResult> verifyAuditChain(Session session) async {
+    await _requireRole(session, {UserRole.admin, UserRole.auditor});
+    final entries = await AuditEntry.db.find(
+      session,
+      orderBy: (t) => t.id.asc(),
+    );
+
+    var expectedPrev = 'GENESIS';
+    for (final entry in entries) {
+      if (entry.prevHash != expectedPrev) {
+        return AuditChainResult(
+          valid: false,
+          checked: entries.indexOf(entry),
+          firstBadId: entry.id,
+          reason: 'Previous-hash link broken at entry ${entry.id}.',
+        );
+      }
+      final candidates = {
+        entry.createdAt.toIso8601String(),
+        entry.createdAt.toUtc().toIso8601String(),
+        entry.createdAt.toLocal().toIso8601String(),
+      };
+      final matched = candidates.any((ts) {
+        final canonical = [
+          entry.prevHash,
+          '${entry.requestId ?? ''}',
+          '${entry.authUserId ?? ''}',
+          entry.action,
+          entry.details ?? '',
+          ts,
+        ].join('|');
+        return sha256.convert(utf8.encode(canonical)).toString() == entry.hash;
+      });
+      if (!matched) {
+        return AuditChainResult(
+          valid: false,
+          checked: entries.indexOf(entry),
+          firstBadId: entry.id,
+          reason: 'Hash mismatch at entry ${entry.id}.',
+        );
+      }
+      expectedPrev = entry.hash;
+    }
+
+    return AuditChainResult(
+      valid: true,
+      checked: entries.length,
+      firstBadId: null,
+      reason: null,
     );
   }
 

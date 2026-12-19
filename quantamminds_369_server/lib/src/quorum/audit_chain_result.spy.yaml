@@ -1,0 +1,7 @@
+# Result of verifying the hash chain of the audit log.
+class: AuditChainResult
+fields:
+  valid: bool
+  checked: int
+  firstBadId: int?
+  reason: String?

@@ -12,10 +12,10 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'package:http/http.dart' as _i85jenna;
-import 'package:quantamminds_369_client/src/protocol/greetings/greeting.dart'
-    as _ijyanmgi;
 import 'package:quantamminds_369_client/src/protocol/quorum/app_user.dart'
     as _ikfwm70i;
+import 'package:quantamminds_369_client/src/protocol/quorum/audit_chain_result.dart'
+    as _i5fvpbbz;
 import 'package:quantamminds_369_client/src/protocol/quorum/audit_entry.dart'
     as _i5tgntze;
 import 'package:quantamminds_369_client/src/protocol/quorum/created_request.dart'
@@ -364,24 +364,6 @@ class EndpointJwtRefresh extends _iacc.EndpointRefreshJwtTokens {
       );
 }
 
-/// This is an example endpoint that returns a greeting message through
-/// its [hello] method.
-/// {@category Endpoint}
-class EndpointGreeting extends _isc.EndpointRef {
-  EndpointGreeting(_isc.EndpointCaller caller) : super(caller);
-
-  @override
-  String get name => 'greeting';
-
-  /// Returns a personalized greeting message: "Hello {name}".
-  _ida.Future<_ijyanmgi.Greeting> hello(String name) =>
-      caller.callServerEndpoint<_ijyanmgi.Greeting>(
-        'greeting',
-        'hello',
-        {'name': name},
-      );
-}
-
 /// QuorumKey approval endpoints. All methods require an authenticated user;
 /// role checks are enforced here on the server (fail-closed).
 /// {@category Endpoint}
@@ -423,6 +405,7 @@ class EndpointQuorum extends _isc.EndpointRef {
       );
 
   /// Join a room by its share code and return the live room state.
+  /// Auditors are read-only on the audit log and cannot enter rooms.
   _ida.Future<_iikwm2u9.RoomState> joinRoom(String roomCode) =>
       caller.callServerEndpoint<_iikwm2u9.RoomState>(
         'quorum',
@@ -431,6 +414,7 @@ class EndpointQuorum extends _isc.EndpointRef {
       );
 
   /// Fetch live room state by request id (used for polling).
+  /// Auditors are read-only on the audit log and cannot enter rooms.
   _ida.Future<_iikwm2u9.RoomState> getRoom(int requestId) =>
       caller.callServerEndpoint<_iikwm2u9.RoomState>(
         'quorum',
@@ -500,13 +484,15 @@ class EndpointQuorum extends _isc.EndpointRef {
   /// The file type is checked before the upload is allowed.
   _ida.Future<_i0qry6ej.EvidenceUploadTicket> getEvidenceUploadDescription(
     int requestId,
-    String fileName,
-  ) => caller.callServerEndpoint<_i0qry6ej.EvidenceUploadTicket>(
+    String fileName, {
+    int? fileSizeBytes,
+  }) => caller.callServerEndpoint<_i0qry6ej.EvidenceUploadTicket>(
     'quorum',
     'getEvidenceUploadDescription',
     {
       'requestId': requestId,
       'fileName': fileName,
+      'fileSizeBytes': fileSizeBytes,
     },
   );
 
@@ -548,6 +534,15 @@ class EndpointQuorum extends _isc.EndpointRef {
       caller.callServerEndpoint<List<_i5tgntze.AuditEntry>>(
         'quorum',
         'listAudit',
+        {},
+      );
+
+  /// Admin/Auditor: recompute the hash chain over every audit entry and
+  /// report whether the log is intact.
+  _ida.Future<_i5fvpbbz.AuditChainResult> verifyAuditChain() =>
+      caller.callServerEndpoint<_i5fvpbbz.AuditChainResult>(
+        'quorum',
+        'verifyAuditChain',
         {},
       );
 }
@@ -611,8 +606,6 @@ class Client extends _isc.ServerpodClientShared {
 
   late final EndpointJwtRefresh jwtRefresh = EndpointJwtRefresh(this);
 
-  late final EndpointGreeting greeting = EndpointGreeting(this);
-
   late final EndpointQuorum quorum = EndpointQuorum(this);
 
   late final EndpointSeed seed = EndpointSeed(this);
@@ -623,7 +616,6 @@ class Client extends _isc.ServerpodClientShared {
   Map<String, _isc.EndpointRef> get endpointRefLookup => {
     'emailIdp': emailIdp,
     'jwtRefresh': jwtRefresh,
-    'greeting': greeting,
     'quorum': quorum,
     'seed': seed,
   };

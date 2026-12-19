@@ -126,9 +126,19 @@ class _AuthGateState extends State<_AuthGate> {
                   style: const TextStyle(color: Qk.textMuted),
                 ),
                 const SizedBox(height: 20),
-                OutlinedButton(
-                  onPressed: () => client.auth.signOutDevice(),
-                  child: const Text('Sign out'),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    OutlinedButton(
+                      onPressed: _onAuthChanged,
+                      child: const Text('Retry'),
+                    ),
+                    const SizedBox(width: 12),
+                    OutlinedButton(
+                      onPressed: () => client.auth.signOutDevice(),
+                      child: const Text('Sign out'),
+                    ),
+                  ],
                 ),
               ],
             ),

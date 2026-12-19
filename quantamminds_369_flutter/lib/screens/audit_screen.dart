@@ -17,6 +17,7 @@ class AuditScreen extends StatefulWidget {
 class _AuditScreenState extends State<AuditScreen> {
   List<AuditEntry>? _entries;
   String? _error;
+  bool _verifying = false;
 
   @override
   void initState() {
@@ -38,6 +39,32 @@ class _AuditScreenState extends State<AuditScreen> {
     }
   }
 
+  Future<void> _verify() async {
+    setState(() => _verifying = true);
+    try {
+      final result = await client.quorum.verifyAuditChain();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            result.valid
+                ? 'Audit chain verified — ${result.checked} entries intact.'
+                : 'Audit chain broken: ${result.reason ?? 'unknown error'}',
+          ),
+          backgroundColor: result.valid ? Qk.emerald : Qk.red,
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Verification failed: $e')));
+      }
+    } finally {
+      if (mounted) setState(() => _verifying = false);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return RefreshIndicator(
@@ -45,11 +72,28 @@ class _AuditScreenState extends State<AuditScreen> {
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Text(
-            'Audit log',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Audit log',
+                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              TextButton.icon(
+                onPressed: _verifying ? null : _verify,
+                icon: _verifying
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.verified_outlined, size: 18),
+                label: const Text('Verify integrity'),
+              ),
+            ],
           ),
           const SizedBox(height: 4),
           const Text(

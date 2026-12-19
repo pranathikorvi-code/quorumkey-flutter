@@ -23,6 +23,8 @@ class HomeScreen extends StatefulWidget {
 class _HomeScreenState extends State<HomeScreen> {
   List<RequestSummary>? _requests;
   String? _error;
+  List<AuditEntry>? _auditPreview;
+  String? _auditError;
 
   final _title = TextEditingController();
   final _description = TextEditingController();
@@ -86,6 +88,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final ticket = await client.quorum.getEvidenceUploadDescription(
       requestId,
       name,
+      fileSizeBytes: bytes.lengthInBytes,
     );
     final uploader = FileUploader(ticket.uploadDescription);
     final uploaded = await uploader.uploadByteData(
@@ -106,6 +109,19 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     } catch (e) {
       if (mounted) setState(() => _error = '$e');
+    }
+    if (widget.user.role == UserRole.auditor) {
+      try {
+        final entries = await client.quorum.listAudit();
+        if (mounted) {
+          setState(() {
+            _auditPreview = entries.take(5).toList();
+            _auditError = null;
+          });
+        }
+      } catch (e) {
+        if (mounted) setState(() => _auditError = '$e');
+      }
     }
   }
 
@@ -268,6 +284,13 @@ class _HomeScreenState extends State<HomeScreen> {
             _JoinRoomCard(
               controller: _roomCode,
               onJoin: _joinByCode,
+            ),
+            const SizedBox(height: 24),
+          ],
+          if (widget.user.role == UserRole.auditor) ...[
+            _AuditPreviewCard(
+              entries: _auditPreview,
+              error: _auditError,
             ),
             const SizedBox(height: 24),
           ],
@@ -647,6 +670,113 @@ class _RequestTile extends StatelessWidget {
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _AuditPreviewCard extends StatelessWidget {
+  final List<AuditEntry>? entries;
+  final String? error;
+
+  const _AuditPreviewCard({required this.entries, required this.error});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Recent audit activity',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 4),
+        const Text(
+          'Newest first — open the Audit log tab for the full record.',
+          style: TextStyle(color: Qk.textMuted, fontSize: 12),
+        ),
+        const SizedBox(height: 12),
+        Card(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: error != null
+                ? Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Text(
+                      error!,
+                      style: const TextStyle(color: Qk.red, fontSize: 13),
+                    ),
+                  )
+                : entries == null
+                ? const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : entries!.isEmpty
+                ? const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Center(
+                      child: Text(
+                        'No audit entries yet.',
+                        style: TextStyle(color: Qk.textMuted),
+                      ),
+                    ),
+                  )
+                : Column(
+                    children: [
+                      for (var i = 0; i < entries!.length; i++) ...[
+                        _AuditPreviewRow(entry: entries![i]),
+                        if (i < entries!.length - 1)
+                          const Divider(
+                            height: 1,
+                            indent: 16,
+                            endIndent: 16,
+                          ),
+                      ],
+                    ],
+                  ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _AuditPreviewRow extends StatelessWidget {
+  final AuditEntry entry;
+  const _AuditPreviewRow({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final time = entry.createdAt.toLocal();
+    final label =
+        '${time.year}-${time.month.toString().padLeft(2, '0')}-'
+        '${time.day.toString().padLeft(2, '0')} '
+        '${time.hour.toString().padLeft(2, '0')}:'
+        '${time.minute.toString().padLeft(2, '0')}';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      child: Row(
+        children: [
+          const Icon(Icons.fiber_manual_record, size: 8, color: Qk.teal),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              entry.action,
+              style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
+            ),
+          ),
+          Text(
+            label,
+            style: const TextStyle(
+              color: Qk.textFaint,
+              fontSize: 11,
+              fontFamily: 'monospace',
+            ),
+          ),
+        ],
       ),
     );
   }

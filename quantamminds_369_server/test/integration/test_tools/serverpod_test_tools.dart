@@ -13,10 +13,10 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'dart:async' as _ida;
 import 'dart:io' as _idi;
-import 'package:quantamminds_369_server/src/generated/greetings/greeting.dart'
-    as _im3hvmsd;
 import 'package:quantamminds_369_server/src/generated/quorum/app_user.dart'
     as _ifmsxgco;
+import 'package:quantamminds_369_server/src/generated/quorum/audit_chain_result.dart'
+    as _i6ugsdc5;
 import 'package:quantamminds_369_server/src/generated/quorum/audit_entry.dart'
     as _iqi9z37g;
 import 'package:quantamminds_369_server/src/generated/quorum/created_request.dart'
@@ -170,8 +170,6 @@ class TestEndpoints {
 
   late final _JwtRefreshEndpoint jwtRefresh;
 
-  late final _GreetingEndpoint greeting;
-
   late final _QuorumEndpoint quorum;
 
   late final _SeedEndpoint seed;
@@ -189,10 +187,6 @@ class _InternalTestEndpoints extends TestEndpoints
       serializationManager,
     );
     jwtRefresh = _JwtRefreshEndpoint(
-      endpoints,
-      serializationManager,
-    );
-    greeting = _GreetingEndpoint(
       endpoints,
       serializationManager,
     );
@@ -657,48 +651,6 @@ class _JwtRefreshEndpoint {
   }
 }
 
-class _GreetingEndpoint {
-  _GreetingEndpoint(
-    this._endpointDispatch,
-    this._serializationManager,
-  );
-
-  final _is.EndpointDispatch _endpointDispatch;
-
-  final _is.SerializationManager _serializationManager;
-
-  _ida.Future<_im3hvmsd.Greeting> hello(
-    _ist.TestSessionBuilder sessionBuilder,
-    String name,
-  ) async {
-    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
-      var _localUniqueSession =
-          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
-            endpoint: 'greeting',
-            method: 'hello',
-          );
-      try {
-        var _localCallContext = await _endpointDispatch.getMethodCallContext(
-          createSessionCallback: (_) => _localUniqueSession,
-          endpointPath: 'greeting',
-          methodName: 'hello',
-          parameters: _ist.testObjectToJson({'name': name}),
-          serializationManager: _serializationManager,
-        );
-        var _localReturnValue =
-            await (_localCallContext.method.call(
-                  _localUniqueSession,
-                  _localCallContext.arguments,
-                )
-                as _ida.Future<_im3hvmsd.Greeting>);
-        return _localReturnValue;
-      } finally {
-        await _localUniqueSession.close();
-      }
-    });
-  }
-}
-
 class _QuorumEndpoint {
   _QuorumEndpoint(
     this._endpointDispatch,
@@ -1038,8 +990,9 @@ class _QuorumEndpoint {
   _ida.Future<_i6avtyw0.EvidenceUploadTicket> getEvidenceUploadDescription(
     _ist.TestSessionBuilder sessionBuilder,
     int requestId,
-    String fileName,
-  ) async {
+    String fileName, {
+    int? fileSizeBytes,
+  }) async {
     return _ist.callAwaitableFunctionAndHandleExceptions(() async {
       var _localUniqueSession =
           (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
@@ -1054,6 +1007,7 @@ class _QuorumEndpoint {
           parameters: _ist.testObjectToJson({
             'requestId': requestId,
             'fileName': fileName,
+            'fileSizeBytes': fileSizeBytes,
           }),
           serializationManager: _serializationManager,
         );
@@ -1191,6 +1145,36 @@ class _QuorumEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<List<_iqi9z37g.AuditEntry>>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i6ugsdc5.AuditChainResult> verifyAuditChain(
+    _ist.TestSessionBuilder sessionBuilder,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'quorum',
+            method: 'verifyAuditChain',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'quorum',
+          methodName: 'verifyAuditChain',
+          parameters: _ist.testObjectToJson({}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i6ugsdc5.AuditChainResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
