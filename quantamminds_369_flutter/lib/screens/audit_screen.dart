@@ -147,6 +147,12 @@ class _AuditRow extends StatelessWidget {
   final AuditEntryView entry;
   const _AuditRow({required this.entry});
 
+  /// Truncates [value] to at most [length] chars. Short values like the
+  /// "GENESIS" prev-hash of the first entry are returned whole instead of
+  /// throwing a RangeError.
+  static String _shorten(String value, int length) =>
+      value.length <= length ? value : value.substring(0, length);
+
   @override
   Widget build(BuildContext context) {
     final (icon, color) = switch (entry.action) {
@@ -196,7 +202,7 @@ class _AuditRow extends StatelessWidget {
                   ),
                 const SizedBox(height: 4),
                 Text(
-                  'hash ${entry.hash.substring(0, 16)}… · prev ${entry.prevHash.substring(0, 12)}… · $timeLabel',
+                  'hash ${_shorten(entry.hash, 16)}… · prev ${_shorten(entry.prevHash, 12)}… · $timeLabel',
                   style: const TextStyle(
                     fontFamily: 'monospace',
                     fontSize: 10,
