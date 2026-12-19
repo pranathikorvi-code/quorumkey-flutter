@@ -4,6 +4,9 @@ table: approval_request
 fields:
   title: String
   description: String
+  changesSummary: String, default=''
+  productName: String, default=''
+  bankGroup: BankGroup, default=coreBanking
   targetEnvironment: String
   requestedByAuthUserId: UuidValue
   requestedByName: String

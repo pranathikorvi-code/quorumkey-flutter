@@ -28,7 +28,9 @@ import 'quorum/approval_status.dart' as _iq2dtaek;
 import 'quorum/approver_status.dart' as _if48vva5;
 import 'quorum/audit_chain_result.dart' as _ihl05kwj;
 import 'quorum/audit_entry.dart' as _in6yzbql;
+import 'quorum/bank_group.dart' as _iwgkabkf;
 import 'quorum/created_request.dart' as _iwo05tpr;
+import 'quorum/evidence_file.dart' as _irw48juw;
 import 'quorum/evidence_upload_ticket.dart' as _irzy3j3h;
 import 'quorum/quorum_exception.dart' as _iny87pv8;
 import 'quorum/request_approver.dart' as _imuoz6lb;
@@ -42,7 +44,9 @@ export 'quorum/approval_status.dart';
 export 'quorum/approver_status.dart';
 export 'quorum/audit_chain_result.dart';
 export 'quorum/audit_entry.dart';
+export 'quorum/bank_group.dart';
 export 'quorum/created_request.dart';
+export 'quorum/evidence_file.dart';
 export 'quorum/evidence_upload_ticket.dart';
 export 'quorum/quorum_exception.dart';
 export 'quorum/request_approver.dart';
@@ -71,7 +75,9 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_if48vva5.ApproverStatus>,
           _isc.getType<_ihl05kwj.AuditChainResult>,
           _isc.getType<_in6yzbql.AuditEntry>,
+          _isc.getType<_iwgkabkf.BankGroup>,
           _isc.getType<_iwo05tpr.CreatedRequest>,
+          _isc.getType<_irw48juw.EvidenceFile>,
           _isc.getType<_irzy3j3h.EvidenceUploadTicket>,
           _isc.getType<_iny87pv8.QuorumException>,
           _isc.getType<_imuoz6lb.RequestApprover>,
@@ -85,7 +91,9 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_if48vva5.ApproverStatus?>,
           _isc.getType<_ihl05kwj.AuditChainResult?>,
           _isc.getType<_in6yzbql.AuditEntry?>,
+          _isc.getType<_iwgkabkf.BankGroup?>,
           _isc.getType<_iwo05tpr.CreatedRequest?>,
+          _isc.getType<_irw48juw.EvidenceFile?>,
           _isc.getType<_irzy3j3h.EvidenceUploadTicket?>,
           _isc.getType<_iny87pv8.QuorumException?>,
           _isc.getType<_imuoz6lb.RequestApprover?>,
@@ -109,7 +117,9 @@ class Protocol extends _isc.SerializationManager
           'ApproverStatus',
           'AuditChainResult',
           'AuditEntry',
+          'BankGroup',
           'CreatedRequest',
+          'EvidenceFile',
           'EvidenceUploadTicket',
           'QuorumException',
           'RequestApprover',
@@ -162,8 +172,14 @@ class Protocol extends _isc.SerializationManager
     if (t == _in6yzbql.AuditEntry) {
       return _in6yzbql.AuditEntry.fromJson(data) as T;
     }
+    if (t == _iwgkabkf.BankGroup) {
+      return _iwgkabkf.BankGroup.fromJson(data) as T;
+    }
     if (t == _iwo05tpr.CreatedRequest) {
       return _iwo05tpr.CreatedRequest.fromJson(data) as T;
+    }
+    if (t == _irw48juw.EvidenceFile) {
+      return _irw48juw.EvidenceFile.fromJson(data) as T;
     }
     if (t == _irzy3j3h.EvidenceUploadTicket) {
       return _irzy3j3h.EvidenceUploadTicket.fromJson(data) as T;
@@ -208,9 +224,15 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_in6yzbql.AuditEntry?>()) {
       return (data != null ? _in6yzbql.AuditEntry.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_iwgkabkf.BankGroup?>()) {
+      return (data != null ? _iwgkabkf.BankGroup.fromJson(data) : null) as T;
+    }
     if (t == _isc.getType<_iwo05tpr.CreatedRequest?>()) {
       return (data != null ? _iwo05tpr.CreatedRequest.fromJson(data) : null)
           as T;
+    }
+    if (t == _isc.getType<_irw48juw.EvidenceFile?>()) {
+      return (data != null ? _irw48juw.EvidenceFile.fromJson(data) : null) as T;
     }
     if (t == _isc.getType<_irzy3j3h.EvidenceUploadTicket?>()) {
       return (data != null
@@ -284,7 +306,9 @@ class Protocol extends _isc.SerializationManager
       _if48vva5.ApproverStatus => 'ApproverStatus',
       _ihl05kwj.AuditChainResult => 'AuditChainResult',
       _in6yzbql.AuditEntry => 'AuditEntry',
+      _iwgkabkf.BankGroup => 'BankGroup',
       _iwo05tpr.CreatedRequest => 'CreatedRequest',
+      _irw48juw.EvidenceFile => 'EvidenceFile',
       _irzy3j3h.EvidenceUploadTicket => 'EvidenceUploadTicket',
       _iny87pv8.QuorumException => 'QuorumException',
       _imuoz6lb.RequestApprover => 'RequestApprover',
@@ -321,8 +345,12 @@ class Protocol extends _isc.SerializationManager
         return 'AuditChainResult';
       case _in6yzbql.AuditEntry():
         return 'AuditEntry';
+      case _iwgkabkf.BankGroup():
+        return 'BankGroup';
       case _iwo05tpr.CreatedRequest():
         return 'CreatedRequest';
+      case _irw48juw.EvidenceFile():
+        return 'EvidenceFile';
       case _irzy3j3h.EvidenceUploadTicket():
         return 'EvidenceUploadTicket';
       case _iny87pv8.QuorumException():
@@ -377,8 +405,14 @@ class Protocol extends _isc.SerializationManager
     if (dataClassName == 'AuditEntry') {
       return deserialize<_in6yzbql.AuditEntry>(data['data']);
     }
+    if (dataClassName == 'BankGroup') {
+      return deserialize<_iwgkabkf.BankGroup>(data['data']);
+    }
     if (dataClassName == 'CreatedRequest') {
       return deserialize<_iwo05tpr.CreatedRequest>(data['data']);
+    }
+    if (dataClassName == 'EvidenceFile') {
+      return deserialize<_irw48juw.EvidenceFile>(data['data']);
     }
     if (dataClassName == 'EvidenceUploadTicket') {
       return deserialize<_irzy3j3h.EvidenceUploadTicket>(data['data']);

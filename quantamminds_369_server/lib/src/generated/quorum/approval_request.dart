@@ -13,6 +13,7 @@
 import 'dart:async' as _ida;
 import 'package:serverpod/serverpod.dart' as _is;
 import '../quorum/approval_status.dart' as _io2htw7j;
+import '../quorum/bank_group.dart' as _id2tocqu;
 
 abstract class ApprovalRequest
     implements _is.TableRow<int?>, _is.ProtocolSerialization {
@@ -20,6 +21,9 @@ abstract class ApprovalRequest
     this.id,
     required this.title,
     required this.description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     required this.targetEnvironment,
     required this.requestedByAuthUserId,
     required this.requestedByName,
@@ -32,13 +36,19 @@ abstract class ApprovalRequest
     this.evidencePath,
     this.evidenceName,
     DateTime? createdAt,
-  }) : status = status ?? _io2htw7j.ApprovalStatus.pending,
+  }) : changesSummary = changesSummary ?? '',
+       productName = productName ?? '',
+       bankGroup = bankGroup ?? _id2tocqu.BankGroup.coreBanking,
+       status = status ?? _io2htw7j.ApprovalStatus.pending,
        createdAt = createdAt ?? DateTime.now();
 
   factory ApprovalRequest({
     int? id,
     required String title,
     required String description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     required String targetEnvironment,
     required _is.UuidValue requestedByAuthUserId,
     required String requestedByName,
@@ -58,6 +68,13 @@ abstract class ApprovalRequest
       id: jsonSerialization['id'] as int?,
       title: jsonSerialization['title'] as String,
       description: jsonSerialization['description'] as String,
+      changesSummary: jsonSerialization['changesSummary'] as String?,
+      productName: jsonSerialization['productName'] as String?,
+      bankGroup: jsonSerialization['bankGroup'] == null
+          ? null
+          : _id2tocqu.BankGroup.fromJson(
+              (jsonSerialization['bankGroup'] as String),
+            ),
       targetEnvironment: jsonSerialization['targetEnvironment'] as String,
       requestedByAuthUserId: _is.UuidValueJsonExtension.fromJson(
         jsonSerialization['requestedByAuthUserId'],
@@ -98,6 +115,12 @@ abstract class ApprovalRequest
 
   String description;
 
+  String changesSummary;
+
+  String productName;
+
+  _id2tocqu.BankGroup bankGroup;
+
   String targetEnvironment;
 
   _is.UuidValue requestedByAuthUserId;
@@ -132,6 +155,9 @@ abstract class ApprovalRequest
     int? id,
     String? title,
     String? description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     String? targetEnvironment,
     _is.UuidValue? requestedByAuthUserId,
     String? requestedByName,
@@ -152,6 +178,9 @@ abstract class ApprovalRequest
       if (id != null) 'id': id,
       'title': title,
       'description': description,
+      'changesSummary': changesSummary,
+      'productName': productName,
+      'bankGroup': bankGroup.toJson(),
       'targetEnvironment': targetEnvironment,
       'requestedByAuthUserId': requestedByAuthUserId.toJson(),
       'requestedByName': requestedByName,
@@ -174,6 +203,9 @@ abstract class ApprovalRequest
       if (id != null) 'id': id,
       'title': title,
       'description': description,
+      'changesSummary': changesSummary,
+      'productName': productName,
+      'bankGroup': bankGroup.toJson(),
       'targetEnvironment': targetEnvironment,
       'requestedByAuthUserId': requestedByAuthUserId.toJson(),
       'requestedByName': requestedByName,
@@ -224,6 +256,9 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     int? id,
     required String title,
     required String description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     required String targetEnvironment,
     required _is.UuidValue requestedByAuthUserId,
     required String requestedByName,
@@ -240,6 +275,9 @@ class _ApprovalRequestImpl extends ApprovalRequest {
          id: id,
          title: title,
          description: description,
+         changesSummary: changesSummary,
+         productName: productName,
+         bankGroup: bankGroup,
          targetEnvironment: targetEnvironment,
          requestedByAuthUserId: requestedByAuthUserId,
          requestedByName: requestedByName,
@@ -262,6 +300,9 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     Object? id = _Undefined,
     String? title,
     String? description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     String? targetEnvironment,
     _is.UuidValue? requestedByAuthUserId,
     String? requestedByName,
@@ -279,6 +320,9 @@ class _ApprovalRequestImpl extends ApprovalRequest {
       id: id is int? ? id : this.id,
       title: title ?? this.title,
       description: description ?? this.description,
+      changesSummary: changesSummary ?? this.changesSummary,
+      productName: productName ?? this.productName,
+      bankGroup: bankGroup ?? this.bankGroup,
       targetEnvironment: targetEnvironment ?? this.targetEnvironment,
       requestedByAuthUserId:
           requestedByAuthUserId ?? this.requestedByAuthUserId,
@@ -308,6 +352,24 @@ class ApprovalRequestUpdateTable extends _is.UpdateTable<ApprovalRequestTable> {
 
   _is.ColumnValue<String, String> description(String value) => _is.ColumnValue(
     table.description,
+    value,
+  );
+
+  _is.ColumnValue<String, String> changesSummary(String value) =>
+      _is.ColumnValue(
+        table.changesSummary,
+        value,
+      );
+
+  _is.ColumnValue<String, String> productName(String value) => _is.ColumnValue(
+    table.productName,
+    value,
+  );
+
+  _is.ColumnValue<_id2tocqu.BankGroup, _id2tocqu.BankGroup> bankGroup(
+    _id2tocqu.BankGroup value,
+  ) => _is.ColumnValue(
+    table.bankGroup,
     value,
   );
 
@@ -395,6 +457,22 @@ class ApprovalRequestTable extends _is.Table<int?> {
       'description',
       this,
     );
+    changesSummary = _is.ColumnString(
+      'changesSummary',
+      this,
+      hasDefault: true,
+    );
+    productName = _is.ColumnString(
+      'productName',
+      this,
+      hasDefault: true,
+    );
+    bankGroup = _is.ColumnEnum(
+      'bankGroup',
+      this,
+      _is.EnumSerialization.byName,
+      hasDefault: true,
+    );
     targetEnvironment = _is.ColumnString(
       'targetEnvironment',
       this,
@@ -454,6 +532,12 @@ class ApprovalRequestTable extends _is.Table<int?> {
 
   late final _is.ColumnString description;
 
+  late final _is.ColumnString changesSummary;
+
+  late final _is.ColumnString productName;
+
+  late final _is.ColumnEnum<_id2tocqu.BankGroup> bankGroup;
+
   late final _is.ColumnString targetEnvironment;
 
   late final _is.ColumnUuid requestedByAuthUserId;
@@ -483,6 +567,9 @@ class ApprovalRequestTable extends _is.Table<int?> {
     id,
     title,
     description,
+    changesSummary,
+    productName,
+    bankGroup,
     targetEnvironment,
     requestedByAuthUserId,
     requestedByName,

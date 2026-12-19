@@ -12,6 +12,7 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:serverpod_client/serverpod_client.dart' as _isc;
 import '../quorum/approval_status.dart' as _io2htw7j;
+import '../quorum/bank_group.dart' as _id2tocqu;
 
 abstract class ApprovalRequest
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
@@ -19,6 +20,9 @@ abstract class ApprovalRequest
     this.id,
     required this.title,
     required this.description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     required this.targetEnvironment,
     required this.requestedByAuthUserId,
     required this.requestedByName,
@@ -31,13 +35,19 @@ abstract class ApprovalRequest
     this.evidencePath,
     this.evidenceName,
     DateTime? createdAt,
-  }) : status = status ?? _io2htw7j.ApprovalStatus.pending,
+  }) : changesSummary = changesSummary ?? '',
+       productName = productName ?? '',
+       bankGroup = bankGroup ?? _id2tocqu.BankGroup.coreBanking,
+       status = status ?? _io2htw7j.ApprovalStatus.pending,
        createdAt = createdAt ?? DateTime.now();
 
   factory ApprovalRequest({
     int? id,
     required String title,
     required String description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     required String targetEnvironment,
     required _isc.UuidValue requestedByAuthUserId,
     required String requestedByName,
@@ -57,6 +67,13 @@ abstract class ApprovalRequest
       id: jsonSerialization['id'] as int?,
       title: jsonSerialization['title'] as String,
       description: jsonSerialization['description'] as String,
+      changesSummary: jsonSerialization['changesSummary'] as String?,
+      productName: jsonSerialization['productName'] as String?,
+      bankGroup: jsonSerialization['bankGroup'] == null
+          ? null
+          : _id2tocqu.BankGroup.fromJson(
+              (jsonSerialization['bankGroup'] as String),
+            ),
       targetEnvironment: jsonSerialization['targetEnvironment'] as String,
       requestedByAuthUserId: _isc.UuidValueJsonExtension.fromJson(
         jsonSerialization['requestedByAuthUserId'],
@@ -95,6 +112,12 @@ abstract class ApprovalRequest
 
   String description;
 
+  String changesSummary;
+
+  String productName;
+
+  _id2tocqu.BankGroup bankGroup;
+
   String targetEnvironment;
 
   _isc.UuidValue requestedByAuthUserId;
@@ -126,6 +149,9 @@ abstract class ApprovalRequest
     int? id,
     String? title,
     String? description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     String? targetEnvironment,
     _isc.UuidValue? requestedByAuthUserId,
     String? requestedByName,
@@ -146,6 +172,9 @@ abstract class ApprovalRequest
       if (id != null) 'id': id,
       'title': title,
       'description': description,
+      'changesSummary': changesSummary,
+      'productName': productName,
+      'bankGroup': bankGroup.toJson(),
       'targetEnvironment': targetEnvironment,
       'requestedByAuthUserId': requestedByAuthUserId.toJson(),
       'requestedByName': requestedByName,
@@ -168,6 +197,9 @@ abstract class ApprovalRequest
       if (id != null) 'id': id,
       'title': title,
       'description': description,
+      'changesSummary': changesSummary,
+      'productName': productName,
+      'bankGroup': bankGroup.toJson(),
       'targetEnvironment': targetEnvironment,
       'requestedByAuthUserId': requestedByAuthUserId.toJson(),
       'requestedByName': requestedByName,
@@ -196,6 +228,9 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     int? id,
     required String title,
     required String description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     required String targetEnvironment,
     required _isc.UuidValue requestedByAuthUserId,
     required String requestedByName,
@@ -212,6 +247,9 @@ class _ApprovalRequestImpl extends ApprovalRequest {
          id: id,
          title: title,
          description: description,
+         changesSummary: changesSummary,
+         productName: productName,
+         bankGroup: bankGroup,
          targetEnvironment: targetEnvironment,
          requestedByAuthUserId: requestedByAuthUserId,
          requestedByName: requestedByName,
@@ -234,6 +272,9 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     Object? id = _Undefined,
     String? title,
     String? description,
+    String? changesSummary,
+    String? productName,
+    _id2tocqu.BankGroup? bankGroup,
     String? targetEnvironment,
     _isc.UuidValue? requestedByAuthUserId,
     String? requestedByName,
@@ -251,6 +292,9 @@ class _ApprovalRequestImpl extends ApprovalRequest {
       id: id is int? ? id : this.id,
       title: title ?? this.title,
       description: description ?? this.description,
+      changesSummary: changesSummary ?? this.changesSummary,
+      productName: productName ?? this.productName,
+      bankGroup: bankGroup ?? this.bankGroup,
       targetEnvironment: targetEnvironment ?? this.targetEnvironment,
       requestedByAuthUserId:
           requestedByAuthUserId ?? this.requestedByAuthUserId,

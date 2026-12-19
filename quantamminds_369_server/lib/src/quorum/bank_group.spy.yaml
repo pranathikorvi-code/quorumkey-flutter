@@ -1,0 +1,10 @@
+# Banking department/group an approval request belongs to.
+enum: BankGroup
+values:
+  - coreBanking
+  - treasury
+  - retail
+  - corporate
+  - risk
+  - compliance
+  - itSecurity

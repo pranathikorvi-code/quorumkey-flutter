@@ -1,0 +1,14 @@
+# Server-only state for the rotating room access code. The secret and the
+# current window are never serialized to clients.
+class: RotatingRoomCode
+table: rotating_room_code
+serverOnly: true
+fields:
+  requestId: int, relation(parent=approval_request)
+  codeSecret: String
+  currentWindowExpiresAt: DateTime
+  createdAt: DateTime, default=now
+indexes:
+  rotating_room_code_request_id_unique:
+    fields: requestId
+    unique: true

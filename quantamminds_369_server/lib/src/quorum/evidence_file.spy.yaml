@@ -1,0 +1,16 @@
+# An evidence file attached to an approval request (e.g. changed files,
+# tickets, logs). Strictly validated on upload; server-side only storage.
+class: EvidenceFile
+table: evidence_file
+fields:
+  requestId: int, relation(parent=approval_request)
+  fileName: String
+  mimeType: String
+  sizeBytes: int
+  storagePath: String
+  sha256Hash: String
+  uploadedBy: UuidValue
+  createdAt: DateTime, default=now
+indexes:
+  evidence_file_request_id_idx:
+    fields: requestId

@@ -29,12 +29,15 @@ import 'quorum/approval_status.dart' as _iq2dtaek;
 import 'quorum/approver_status.dart' as _if48vva5;
 import 'quorum/audit_chain_result.dart' as _ihl05kwj;
 import 'quorum/audit_entry.dart' as _in6yzbql;
+import 'quorum/bank_group.dart' as _iwgkabkf;
 import 'quorum/created_request.dart' as _iwo05tpr;
+import 'quorum/evidence_file.dart' as _irw48juw;
 import 'quorum/evidence_upload_ticket.dart' as _irzy3j3h;
 import 'quorum/quorum_exception.dart' as _iny87pv8;
 import 'quorum/request_approver.dart' as _imuoz6lb;
 import 'quorum/request_summary.dart' as _i20jhxuo;
 import 'quorum/room_state.dart' as _iicgsr6s;
+import 'quorum/rotating_room_code.dart' as _i9e4qmnx;
 import 'quorum/signing_key.dart' as _ikvqt3ro;
 import 'quorum/user_role.dart' as _i9tjr2ai;
 export 'quorum/app_user.dart';
@@ -43,12 +46,15 @@ export 'quorum/approval_status.dart';
 export 'quorum/approver_status.dart';
 export 'quorum/audit_chain_result.dart';
 export 'quorum/audit_entry.dart';
+export 'quorum/bank_group.dart';
 export 'quorum/created_request.dart';
+export 'quorum/evidence_file.dart';
 export 'quorum/evidence_upload_ticket.dart';
 export 'quorum/quorum_exception.dart';
 export 'quorum/request_approver.dart';
 export 'quorum/request_summary.dart';
 export 'quorum/room_state.dart';
+export 'quorum/rotating_room_code.dart';
 export 'quorum/signing_key.dart';
 export 'quorum/user_role.dart';
 
@@ -71,12 +77,15 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_if48vva5.ApproverStatus>,
           _is.getType<_ihl05kwj.AuditChainResult>,
           _is.getType<_in6yzbql.AuditEntry>,
+          _is.getType<_iwgkabkf.BankGroup>,
           _is.getType<_iwo05tpr.CreatedRequest>,
+          _is.getType<_irw48juw.EvidenceFile>,
           _is.getType<_irzy3j3h.EvidenceUploadTicket>,
           _is.getType<_iny87pv8.QuorumException>,
           _is.getType<_imuoz6lb.RequestApprover>,
           _is.getType<_i20jhxuo.RequestSummary>,
           _is.getType<_iicgsr6s.RoomState>,
+          _is.getType<_i9e4qmnx.RotatingRoomCode>,
           _is.getType<_ikvqt3ro.SigningKey>,
           _is.getType<_i9tjr2ai.UserRole>,
           _is.getType<_iwx9kx8t.AppUser?>,
@@ -85,12 +94,15 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_if48vva5.ApproverStatus?>,
           _is.getType<_ihl05kwj.AuditChainResult?>,
           _is.getType<_in6yzbql.AuditEntry?>,
+          _is.getType<_iwgkabkf.BankGroup?>,
           _is.getType<_iwo05tpr.CreatedRequest?>,
+          _is.getType<_irw48juw.EvidenceFile?>,
           _is.getType<_irzy3j3h.EvidenceUploadTicket?>,
           _is.getType<_iny87pv8.QuorumException?>,
           _is.getType<_imuoz6lb.RequestApprover?>,
           _is.getType<_i20jhxuo.RequestSummary?>,
           _is.getType<_iicgsr6s.RoomState?>,
+          _is.getType<_i9e4qmnx.RotatingRoomCode?>,
           _is.getType<_ikvqt3ro.SigningKey?>,
           _is.getType<_i9tjr2ai.UserRole?>,
           _is.getType<List<_if48vva5.ApproverStatus>>,
@@ -110,12 +122,15 @@ class Protocol extends _is.DatabaseSerializationManager
           'ApproverStatus',
           'AuditChainResult',
           'AuditEntry',
+          'BankGroup',
           'CreatedRequest',
+          'EvidenceFile',
           'EvidenceUploadTicket',
           'QuorumException',
           'RequestApprover',
           'RequestSummary',
           'RoomState',
+          'RotatingRoomCode',
           'SigningKey',
           'UserRole',
         ],
@@ -229,6 +244,27 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.text,
           isNullable: false,
           dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'changesSummary',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+          columnDefault: '\'\'',
+        ),
+        _isp.ColumnDefinition(
+          name: 'productName',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+          columnDefault: '\'\'',
+        ),
+        _isp.ColumnDefinition(
+          name: 'bankGroup',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'protocol:BankGroup',
+          columnDefault: '\'coreBanking\'',
         ),
         _isp.ColumnDefinition(
           name: 'targetEnvironment',
@@ -385,6 +421,98 @@ class Protocol extends _is.DatabaseSerializationManager
       managed: true,
     ),
     _isp.TableDefinition(
+      name: 'evidence_file',
+      dartName: 'EvidenceFile',
+      schema: 'public',
+      module: 'quantamminds_369',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'requestId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'fileName',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'mimeType',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'sizeBytes',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'storagePath',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'sha256Hash',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'uploadedBy',
+          columnType: _isp.ColumnType.uuid,
+          isNullable: false,
+          dartType: 'UuidValue',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'evidence_file_fk_0',
+          columns: ['requestId'],
+          referenceTable: 'approval_request',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.noAction,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'evidence_file_request_id_idx',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'requestId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: false,
+          isPrimary: false,
+        ),
+      ],
+      managed: true,
+    ),
+    _isp.TableDefinition(
       name: 'request_approver',
       dartName: 'RequestApprover',
       schema: 'public',
@@ -447,6 +575,74 @@ class Protocol extends _is.DatabaseSerializationManager
         ),
       ],
       indexes: [],
+      managed: true,
+    ),
+    _isp.TableDefinition(
+      name: 'rotating_room_code',
+      dartName: 'RotatingRoomCode',
+      schema: 'public',
+      module: 'quantamminds_369',
+      columns: [
+        _isp.ColumnDefinition(
+          name: 'id',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int?',
+          columnDefault: 'serial',
+        ),
+        _isp.ColumnDefinition(
+          name: 'requestId',
+          columnType: _isp.ColumnType.bigint,
+          isNullable: false,
+          dartType: 'int',
+        ),
+        _isp.ColumnDefinition(
+          name: 'codeSecret',
+          columnType: _isp.ColumnType.text,
+          isNullable: false,
+          dartType: 'String',
+        ),
+        _isp.ColumnDefinition(
+          name: 'currentWindowExpiresAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+        ),
+        _isp.ColumnDefinition(
+          name: 'createdAt',
+          columnType: _isp.ColumnType.timestampWithoutTimeZone,
+          isNullable: false,
+          dartType: 'DateTime',
+          columnDefault: 'now',
+        ),
+      ],
+      foreignKeys: [
+        _isp.ForeignKeyDefinition(
+          constraintName: 'rotating_room_code_fk_0',
+          columns: ['requestId'],
+          referenceTable: 'approval_request',
+          referenceTableSchema: 'public',
+          referenceColumns: ['id'],
+          onUpdate: _isp.ForeignKeyAction.noAction,
+          onDelete: _isp.ForeignKeyAction.noAction,
+          matchType: null,
+        ),
+      ],
+      indexes: [
+        _isp.IndexDefinition(
+          indexName: 'rotating_room_code_request_id_unique',
+          tableSpace: null,
+          elements: [
+            _isp.IndexElementDefinition(
+              type: _isp.IndexElementDefinitionType.column,
+              definition: 'requestId',
+            ),
+          ],
+          type: 'btree',
+          isUnique: true,
+          isPrimary: false,
+        ),
+      ],
       managed: true,
     ),
     _isp.TableDefinition(
@@ -544,8 +740,14 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _in6yzbql.AuditEntry) {
       return _in6yzbql.AuditEntry.fromJson(data) as T;
     }
+    if (t == _iwgkabkf.BankGroup) {
+      return _iwgkabkf.BankGroup.fromJson(data) as T;
+    }
     if (t == _iwo05tpr.CreatedRequest) {
       return _iwo05tpr.CreatedRequest.fromJson(data) as T;
+    }
+    if (t == _irw48juw.EvidenceFile) {
+      return _irw48juw.EvidenceFile.fromJson(data) as T;
     }
     if (t == _irzy3j3h.EvidenceUploadTicket) {
       return _irzy3j3h.EvidenceUploadTicket.fromJson(data) as T;
@@ -561,6 +763,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _iicgsr6s.RoomState) {
       return _iicgsr6s.RoomState.fromJson(data) as T;
+    }
+    if (t == _i9e4qmnx.RotatingRoomCode) {
+      return _i9e4qmnx.RotatingRoomCode.fromJson(data) as T;
     }
     if (t == _ikvqt3ro.SigningKey) {
       return _ikvqt3ro.SigningKey.fromJson(data) as T;
@@ -590,9 +795,15 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _is.getType<_in6yzbql.AuditEntry?>()) {
       return (data != null ? _in6yzbql.AuditEntry.fromJson(data) : null) as T;
     }
+    if (t == _is.getType<_iwgkabkf.BankGroup?>()) {
+      return (data != null ? _iwgkabkf.BankGroup.fromJson(data) : null) as T;
+    }
     if (t == _is.getType<_iwo05tpr.CreatedRequest?>()) {
       return (data != null ? _iwo05tpr.CreatedRequest.fromJson(data) : null)
           as T;
+    }
+    if (t == _is.getType<_irw48juw.EvidenceFile?>()) {
+      return (data != null ? _irw48juw.EvidenceFile.fromJson(data) : null) as T;
     }
     if (t == _is.getType<_irzy3j3h.EvidenceUploadTicket?>()) {
       return (data != null
@@ -614,6 +825,10 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_iicgsr6s.RoomState?>()) {
       return (data != null ? _iicgsr6s.RoomState.fromJson(data) : null) as T;
+    }
+    if (t == _is.getType<_i9e4qmnx.RotatingRoomCode?>()) {
+      return (data != null ? _i9e4qmnx.RotatingRoomCode.fromJson(data) : null)
+          as T;
     }
     if (t == _is.getType<_ikvqt3ro.SigningKey?>()) {
       return (data != null ? _ikvqt3ro.SigningKey.fromJson(data) : null) as T;
@@ -666,12 +881,15 @@ class Protocol extends _is.DatabaseSerializationManager
       _if48vva5.ApproverStatus => 'ApproverStatus',
       _ihl05kwj.AuditChainResult => 'AuditChainResult',
       _in6yzbql.AuditEntry => 'AuditEntry',
+      _iwgkabkf.BankGroup => 'BankGroup',
       _iwo05tpr.CreatedRequest => 'CreatedRequest',
+      _irw48juw.EvidenceFile => 'EvidenceFile',
       _irzy3j3h.EvidenceUploadTicket => 'EvidenceUploadTicket',
       _iny87pv8.QuorumException => 'QuorumException',
       _imuoz6lb.RequestApprover => 'RequestApprover',
       _i20jhxuo.RequestSummary => 'RequestSummary',
       _iicgsr6s.RoomState => 'RoomState',
+      _i9e4qmnx.RotatingRoomCode => 'RotatingRoomCode',
       _ikvqt3ro.SigningKey => 'SigningKey',
       _i9tjr2ai.UserRole => 'UserRole',
       _ => null,
@@ -703,8 +921,12 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'AuditChainResult';
       case _in6yzbql.AuditEntry():
         return 'AuditEntry';
+      case _iwgkabkf.BankGroup():
+        return 'BankGroup';
       case _iwo05tpr.CreatedRequest():
         return 'CreatedRequest';
+      case _irw48juw.EvidenceFile():
+        return 'EvidenceFile';
       case _irzy3j3h.EvidenceUploadTicket():
         return 'EvidenceUploadTicket';
       case _iny87pv8.QuorumException():
@@ -715,6 +937,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'RequestSummary';
       case _iicgsr6s.RoomState():
         return 'RoomState';
+      case _i9e4qmnx.RotatingRoomCode():
+        return 'RotatingRoomCode';
       case _ikvqt3ro.SigningKey():
         return 'SigningKey';
       case _i9tjr2ai.UserRole():
@@ -763,8 +987,14 @@ class Protocol extends _is.DatabaseSerializationManager
     if (dataClassName == 'AuditEntry') {
       return deserialize<_in6yzbql.AuditEntry>(data['data']);
     }
+    if (dataClassName == 'BankGroup') {
+      return deserialize<_iwgkabkf.BankGroup>(data['data']);
+    }
     if (dataClassName == 'CreatedRequest') {
       return deserialize<_iwo05tpr.CreatedRequest>(data['data']);
+    }
+    if (dataClassName == 'EvidenceFile') {
+      return deserialize<_irw48juw.EvidenceFile>(data['data']);
     }
     if (dataClassName == 'EvidenceUploadTicket') {
       return deserialize<_irzy3j3h.EvidenceUploadTicket>(data['data']);
@@ -780,6 +1010,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'RoomState') {
       return deserialize<_iicgsr6s.RoomState>(data['data']);
+    }
+    if (dataClassName == 'RotatingRoomCode') {
+      return deserialize<_i9e4qmnx.RotatingRoomCode>(data['data']);
     }
     if (dataClassName == 'SigningKey') {
       return deserialize<_ikvqt3ro.SigningKey>(data['data']);
@@ -840,8 +1073,12 @@ class Protocol extends _is.DatabaseSerializationManager
         return _i9kyjxz7.ApprovalRequest.t;
       case _in6yzbql.AuditEntry:
         return _in6yzbql.AuditEntry.t;
+      case _irw48juw.EvidenceFile:
+        return _irw48juw.EvidenceFile.t;
       case _imuoz6lb.RequestApprover:
         return _imuoz6lb.RequestApprover.t;
+      case _i9e4qmnx.RotatingRoomCode:
+        return _i9e4qmnx.RotatingRoomCode.t;
       case _ikvqt3ro.SigningKey:
         return _ikvqt3ro.SigningKey.t;
     }
