@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 
 import '../client.dart';
+import '../error_text.dart';
 import '../theme.dart';
 
 /// Tamper-evident audit log. Server restricts this to admin and auditor roles.
@@ -35,7 +36,7 @@ class _AuditScreenState extends State<AuditScreen> {
         });
       }
     } catch (e) {
-      if (mounted) setState(() => _error = '$e');
+      if (mounted) setState(() => _error = errorText(e));
     }
   }
 
@@ -58,7 +59,9 @@ class _AuditScreenState extends State<AuditScreen> {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Verification failed: $e')));
+        ).showSnackBar(
+          SnackBar(content: Text('Verification failed: ${errorText(e)}')),
+        );
       }
     } finally {
       if (mounted) setState(() => _verifying = false);

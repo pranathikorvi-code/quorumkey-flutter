@@ -15,7 +15,6 @@ import 'package:serverpod_client/serverpod_client.dart' as _isc;
 abstract class ApproverStatus
     implements _isc.SerializableModel, _isc.ProtocolSerialization {
   ApproverStatus._({
-    required this.authUserId,
     required this.displayName,
     required this.signed,
     this.signedAt,
@@ -24,7 +23,6 @@ abstract class ApproverStatus
   });
 
   factory ApproverStatus({
-    required _isc.UuidValue authUserId,
     required String displayName,
     required bool signed,
     DateTime? signedAt,
@@ -34,9 +32,6 @@ abstract class ApproverStatus
 
   factory ApproverStatus.fromJson(Map<String, dynamic> jsonSerialization) {
     return ApproverStatus(
-      authUserId: _isc.UuidValueJsonExtension.fromJson(
-        jsonSerialization['authUserId'],
-      ),
       displayName: jsonSerialization['displayName'] as String,
       signed: _isc.BoolJsonExtension.fromJson(jsonSerialization['signed']),
       signedAt: jsonSerialization['signedAt'] == null
@@ -50,8 +45,6 @@ abstract class ApproverStatus
       ),
     );
   }
-
-  _isc.UuidValue authUserId;
 
   String displayName;
 
@@ -67,7 +60,6 @@ abstract class ApproverStatus
   /// with some or all fields replaced by the given arguments.
   @_isc.useResult
   ApproverStatus copyWith({
-    _isc.UuidValue? authUserId,
     String? displayName,
     bool? signed,
     DateTime? signedAt = const _isc.$UndefinedDateTime(),
@@ -78,7 +70,6 @@ abstract class ApproverStatus
   Map<String, dynamic> toJson() {
     return {
       '__className__': 'ApproverStatus',
-      'authUserId': authUserId.toJson(),
       'displayName': displayName,
       'signed': signed,
       if (signedAt != null) 'signedAt': signedAt?.toJson(),
@@ -91,7 +82,6 @@ abstract class ApproverStatus
   Map<String, dynamic> toJsonForProtocol() {
     return {
       '__className__': 'ApproverStatus',
-      'authUserId': authUserId.toJson(),
       'displayName': displayName,
       'signed': signed,
       if (signedAt != null) 'signedAt': signedAt?.toJson(),
@@ -108,14 +98,12 @@ abstract class ApproverStatus
 
 class _ApproverStatusImpl extends ApproverStatus {
   _ApproverStatusImpl({
-    required _isc.UuidValue authUserId,
     required String displayName,
     required bool signed,
     DateTime? signedAt,
     required bool motionConfirmed,
     required bool isCurrentUser,
   }) : super._(
-         authUserId: authUserId,
          displayName: displayName,
          signed: signed,
          signedAt: signedAt,
@@ -128,7 +116,6 @@ class _ApproverStatusImpl extends ApproverStatus {
   @_isc.useResult
   @override
   ApproverStatus copyWith({
-    _isc.UuidValue? authUserId,
     String? displayName,
     bool? signed,
     DateTime? signedAt = const _isc.$UndefinedDateTime(),
@@ -136,7 +123,6 @@ class _ApproverStatusImpl extends ApproverStatus {
     bool? isCurrentUser,
   }) {
     return ApproverStatus(
-      authUserId: authUserId ?? this.authUserId,
       displayName: displayName ?? this.displayName,
       signed: signed ?? this.signed,
       signedAt: signedAt is _isc.UndefinedSentinel ? this.signedAt : signedAt,

@@ -75,8 +75,12 @@ class EvidenceService {
     final request = await _requestOrThrow(requestId);
     await approvals.ensurePending(request);
 
-    if (!path.startsWith('requests/$requestId/')) {
+    if (!path.startsWith('requests/$requestId/') || path.contains('..')) {
       throw QuorumException(message: 'Invalid evidence path.');
+    }
+    final pathExt = path.split('.').last.toLowerCase();
+    if (!_allowedExtensions.containsKey(pathExt)) {
+      throw QuorumException(message: 'Invalid evidence file type.');
     }
     final exists = await session.storage.fileExists(
       storageId: 'private',
@@ -133,8 +137,8 @@ class EvidenceService {
     return approvals.roomState(request);
   }
 
-  /// Download URL for a request's evidence. Allowed for the requestor,
-  /// seated approvers, and auditors — nobody else.
+  /// Download URL for a request's evidence. Allowed for admins and seated
+  /// approvers only — auditors read the audit log, not the files.
   Future<String> downloadUrl(int requestId) async {
     final user = await users.requireUser();
     final request = await _requestOrThrow(requestId);
@@ -143,13 +147,12 @@ class EvidenceService {
     }
 
     final isAdmin = user.role == UserRole.admin;
-    final isAuditor = user.role == UserRole.auditor;
     final seat = await RequestApprover.db.findFirstRow(
       session,
       where: (t) =>
           t.requestId.equals(requestId) & t.authUserId.equals(user.authUserId),
     );
-    if (!isAdmin && !isAuditor && seat == null) {
+    if (!isAdmin && seat == null) {
       throw QuorumException(message: 'You cannot access this evidence.');
     }
 

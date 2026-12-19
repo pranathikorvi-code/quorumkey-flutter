@@ -110,6 +110,36 @@ class UserService {
         session,
         where: (t) => t.requestId.equals(request.id!),
       );
+      // Remove the request's evidence rows, stored files, and rotating-code
+      // state so nothing is orphaned when the request row is deleted.
+      final files = await EvidenceFile.db.find(
+        session,
+        where: (t) => t.requestId.equals(request.id!),
+      );
+      for (final file in files) {
+        try {
+          await session.storage.deleteFile(
+            storageId: 'private',
+            path: file.storagePath,
+          );
+        } catch (_) {}
+      }
+      await EvidenceFile.db.deleteWhere(
+        session,
+        where: (t) => t.requestId.equals(request.id!),
+      );
+      await RotatingRoomCode.db.deleteWhere(
+        session,
+        where: (t) => t.requestId.equals(request.id!),
+      );
+      if (request.evidencePath != null) {
+        try {
+          await session.storage.deleteFile(
+            storageId: 'private',
+            path: request.evidencePath!,
+          );
+        } catch (_) {}
+      }
       await ApprovalRequest.db.deleteRow(session, request);
     }
     await SigningKey.db.deleteWhere(

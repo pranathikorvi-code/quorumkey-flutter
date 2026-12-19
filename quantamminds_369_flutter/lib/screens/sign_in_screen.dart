@@ -48,7 +48,11 @@ class _SignInScreenState extends State<SignInScreen> {
       );
       await client.auth.updateSignedInUser(auth);
     } catch (e) {
-      setState(() => _error = 'Sign-in failed. Check the email and password.');
+      if (mounted) {
+        setState(
+          () => _error = 'Sign-in failed. Check the email and password.',
+        );
+      }
       debugPrint('Sign-in failed: $e');
     } finally {
       if (mounted) setState(() => _busy = false);

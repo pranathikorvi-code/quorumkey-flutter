@@ -208,13 +208,17 @@ void main() {
         );
       });
 
-      test('then auditor cannot enter rooms', () async {
+      test('then auditor cannot enter rooms or list requests', () async {
         await expectLater(
           endpoints.quorum.joinRoom(asUser('auditor'), 'ANYCODE'),
           throwsA(isA<QuorumException>()),
         );
         await expectLater(
           endpoints.quorum.getRoom(asUser('auditor'), created.requestId),
+          throwsA(isA<QuorumException>()),
+        );
+        await expectLater(
+          endpoints.quorum.listActiveRequests(asUser('auditor')),
           throwsA(isA<QuorumException>()),
         );
       });
@@ -467,8 +471,17 @@ void main() {
             throwsA(isA<QuorumException>()),
           );
 
-          // Seated approver, auditor, and admin can all get a URL.
-          for (final key in ['approverA', 'auditor', 'admin']) {
+          // Auditors read the audit log only — evidence is refused.
+          await expectLater(
+            endpoints.quorum.getEvidenceDownload(
+              asUser('auditor'),
+              created.requestId,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+
+          // Seated approver and admin can get a URL.
+          for (final key in ['approverA', 'admin']) {
             final url = await endpoints.quorum.getEvidenceDownload(
               asUser(key),
               created.requestId,
@@ -585,6 +598,27 @@ void main() {
             ),
             throwsA(isA<QuorumException>()),
           );
+        },
+      );
+
+      test(
+        'then only the admin sees the rotating access code',
+        () async {
+          final adminRoom = await endpoints.quorum.getRoom(
+            asUser('admin'),
+            created.requestId,
+          );
+          expect(adminRoom.accessCode, isNotNull);
+          expect(adminRoom.accessCodeExpiresAt, isNotNull);
+
+          // Approvers must be given the code out-of-band — the room state
+          // never hands it to them.
+          final approverRoom = await endpoints.quorum.getRoom(
+            asUser('approverA'),
+            created.requestId,
+          );
+          expect(approverRoom.accessCode, isNull);
+          expect(approverRoom.accessCodeExpiresAt, isNull);
         },
       );
 

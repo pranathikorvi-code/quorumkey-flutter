@@ -5,6 +5,7 @@ import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import '../client.dart';
+import '../error_text.dart';
 import '../theme.dart';
 
 class AccountScreen extends StatelessWidget {
@@ -48,7 +49,7 @@ class AccountScreen extends StatelessWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('$e')));
+        ).showSnackBar(SnackBar(content: Text(errorText(e))));
       }
       return;
     }

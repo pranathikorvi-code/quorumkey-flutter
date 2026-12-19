@@ -5,6 +5,7 @@ import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
 
 import 'client.dart';
+import 'error_text.dart';
 import 'screens/sign_in_screen.dart';
 import 'screens/shell_screen.dart';
 import 'theme.dart';
@@ -90,7 +91,7 @@ class _AuthGateState extends State<_AuthGate> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _profileError = '$e';
+          _profileError = errorText(e);
           _loadingProfile = false;
         });
       }

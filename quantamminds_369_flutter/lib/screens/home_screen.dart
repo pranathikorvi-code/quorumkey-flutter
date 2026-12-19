@@ -1,5 +1,7 @@
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -7,6 +9,7 @@ import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 
 import '../bank_group.dart';
 import '../client.dart';
+import '../error_text.dart';
 import '../theme.dart';
 import 'room_screen.dart';
 
@@ -39,6 +42,7 @@ class _HomeScreenState extends State<HomeScreen> {
   CreatedRequest? _created;
   Uint8List? _evidenceBytes;
   String? _evidenceName;
+  Timer? _poll;
 
   @override
   void initState() {
@@ -49,6 +53,9 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
     _refresh();
+    // Keep the list fresh so requests that expire or get closed elsewhere
+    // don't linger as "Pending" while the user sits on this screen.
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) => _refresh());
   }
 
   @override
@@ -59,6 +66,7 @@ class _HomeScreenState extends State<HomeScreen> {
     _productName.dispose();
     _environment.dispose();
     _roomCode.dispose();
+    _poll?.cancel();
     super.dispose();
   }
 
@@ -79,6 +87,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final file = files.firstOrNull;
     if (file == null) return;
     final bytes = await file.readAsBytes();
+    if (!mounted) return;
     setState(() {
       _evidenceBytes = bytes;
       _evidenceName = file.name;
@@ -103,16 +112,20 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _refresh() async {
-    try {
-      final requests = await client.quorum.listActiveRequests();
-      if (mounted) {
-        setState(() {
-          _requests = requests;
-          _error = null;
-        });
+    // Auditors only read the audit log — the server refuses request lists
+    // for their role, so don't ask.
+    if (widget.user.role != UserRole.auditor) {
+      try {
+        final requests = await client.quorum.listActiveRequests();
+        if (mounted) {
+          setState(() {
+            _requests = requests;
+            _error = null;
+          });
+        }
+      } catch (e) {
+        if (mounted) setState(() => _error = errorText(e));
       }
-    } catch (e) {
-      if (mounted) setState(() => _error = '$e');
     }
     if (widget.user.role == UserRole.auditor) {
       try {
@@ -124,7 +137,7 @@ class _HomeScreenState extends State<HomeScreen> {
           });
         }
       } catch (e) {
-        if (mounted) setState(() => _auditError = '$e');
+        if (mounted) setState(() => _auditError = errorText(e));
       }
     }
   }
@@ -179,7 +192,10 @@ class _HomeScreenState extends State<HomeScreen> {
           await _uploadEvidence(created.requestId);
           _createError = null;
         } catch (e) {
-          _createError = 'Request created, but evidence upload failed: $e';
+          if (mounted) {
+            _createError =
+                'Request created, but evidence upload failed: ${errorText(e)}';
+          }
         }
         _evidenceBytes = null;
         _evidenceName = null;
@@ -187,7 +203,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await _refresh();
       if (mounted) setState(() => _created = created);
     } catch (e) {
-      if (mounted) setState(() => _createError = '$e');
+      if (mounted) setState(() => _createError = errorText(e));
     } finally {
       if (mounted) setState(() => _creating = false);
     }
@@ -207,13 +223,14 @@ class _HomeScreenState extends State<HomeScreen> {
     if (code.isEmpty) return;
     try {
       final state = await client.quorum.joinRoom(code);
+      _roomCode.clear();
       if (mounted) {
         await _pushRoom(RoomScreen(initial: state));
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e')),
+          SnackBar(content: Text(errorText(e))),
         );
       }
     }
@@ -248,7 +265,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e')),
+          SnackBar(content: Text(errorText(e))),
         );
       }
     }
@@ -263,7 +280,7 @@ class _HomeScreenState extends State<HomeScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('$e')),
+          SnackBar(content: Text(errorText(e))),
         );
       }
     }

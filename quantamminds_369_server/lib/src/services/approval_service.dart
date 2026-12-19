@@ -106,9 +106,10 @@ class ApprovalService {
     );
   }
 
-  /// List pending approval requests (for homes / join screens).
+  /// List pending approval requests (for homes / join screens). Auditors
+  /// only read the audit log — they must not enumerate live requests.
   Future<List<RequestSummary>> listActiveRequests() async {
-    await users.requireUser();
+    await users.requireRole({UserRole.admin, UserRole.approver});
     final requests = await ApprovalRequest.db.find(
       session,
       where: (t) => t.status.equals(ApprovalStatus.pending),
@@ -445,6 +446,10 @@ class ApprovalService {
         mySeat.motionConfirmedAt == null;
 
     final access = await codes.current(request);
+    // The rotating code is the requestor's second factor: only the admin
+    // sees it. Approvers must be given the current code out-of-band, so it
+    // can never be self-served from the room state.
+    final isAdmin = user?.role == UserRole.admin;
 
     return RoomState(
       requestId: request.id!,
@@ -468,12 +473,11 @@ class ApprovalService {
       motionDeadline: request.motionDeadline,
       canSubmitMotion: canSubmitMotion,
       evidenceName: request.evidenceName,
-      accessCode: access.code,
-      accessCodeExpiresAt: access.expiresAt,
+      accessCode: isAdmin ? access.code : null,
+      accessCodeExpiresAt: isAdmin ? access.expiresAt : null,
       approvers: seats
           .map(
             (s) => ApproverStatus(
-              authUserId: s.authUserId,
               displayName: s.displayName,
               signed: s.signature != null,
               signedAt: s.signedAt,

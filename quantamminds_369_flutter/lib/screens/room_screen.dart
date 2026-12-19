@@ -10,6 +10,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../bank_group.dart';
 import '../client.dart';
+import '../error_text.dart';
 import '../services/motion_service.dart';
 import '../services/signing_service.dart';
 import '../theme.dart';
@@ -121,7 +122,7 @@ class _RoomScreenState extends State<RoomScreen> {
       if (mounted) setState(() => _state = newState);
     } catch (e) {
       if (mounted) {
-        setState(() => _actionError = '$e');
+        setState(() => _actionError = errorText(e));
         _refresh();
       }
     } finally {
@@ -200,7 +201,7 @@ class _RoomScreenState extends State<RoomScreen> {
       );
       if (mounted) setState(() => _state = newState);
     } catch (e) {
-      if (mounted) setState(() => _actionError = '$e');
+      if (mounted) setState(() => _actionError = errorText(e));
     } finally {
       if (mounted) setState(() => _signing = false);
     }
@@ -233,7 +234,7 @@ class _RoomScreenState extends State<RoomScreen> {
       final newState = await client.quorum.rejectRequest(_requestId);
       if (mounted) setState(() => _state = newState);
     } catch (e) {
-      if (mounted) setState(() => _actionError = '$e');
+      if (mounted) setState(() => _actionError = errorText(e));
     }
   }
 
@@ -244,7 +245,7 @@ class _RoomScreenState extends State<RoomScreen> {
       final url = await client.quorum.getEvidenceDownload(state.requestId);
       await launchUrl(Uri.parse(url), webOnlyWindowName: '_blank');
     } catch (e) {
-      if (mounted) setState(() => _actionError = '$e');
+      if (mounted) setState(() => _actionError = errorText(e));
     }
   }
 
@@ -280,7 +281,7 @@ class _RoomScreenState extends State<RoomScreen> {
       final newState = await client.quorum.archiveRequest(_requestId);
       if (mounted) setState(() => _state = newState);
     } catch (e) {
-      if (mounted) setState(() => _actionError = '$e');
+      if (mounted) setState(() => _actionError = errorText(e));
     }
   }
 
@@ -603,7 +604,42 @@ class _AccessCodeCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final code = state.accessCode;
     final expiresAt = state.accessCodeExpiresAt;
+    // Only the requestor receives the live code — approvers are told it
+    // out-of-band, so their card explains where to get it instead.
+    if (code == null) {
+      return Card(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          child: Row(
+            children: [
+              const Icon(Icons.pin_outlined, color: Qk.textMuted, size: 20),
+              const SizedBox(width: 12),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Room access code',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 13,
+                      ),
+                    ),
+                    Text(
+                      'rotates every 2 minutes — ask the requestor for the '
+                      'current code to sign',
+                      style: TextStyle(color: Qk.textMuted, fontSize: 11),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final remaining = expiresAt == null
         ? Duration.zero
         : expiresAt.difference(DateTime.now());
@@ -637,7 +673,7 @@ class _AccessCodeCard extends StatelessWidget {
               ),
             ),
             Text(
-              state.accessCode ?? '———',
+              code,
               style: const TextStyle(
                 fontFamily: 'monospace',
                 fontSize: 20,
