@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:crypto/crypto.dart' as crypto;
 import 'package:cryptography/cryptography.dart';
 import 'package:quantamminds_369_server/src/generated/protocol.dart';
 import 'package:serverpod/serverpod.dart';
@@ -193,6 +194,31 @@ void main() {
         },
       );
 
+      test(
+        'then banking fields round-trip to room and request list',
+        () async {
+          final room = await endpoints.quorum.getRoom(
+            asUser('approverA'),
+            created.requestId,
+          );
+          expect(room.title, 'Production Configuration Change');
+          expect(room.description, 'Rotate edge TLS certificates');
+          expect(room.changesSummary, 'Rotate edge cipher suites');
+          expect(room.productName, 'CoreLedger');
+          expect(room.bankGroup, BankGroup.coreBanking);
+          expect(room.targetEnvironment, 'production');
+
+          final active = await endpoints.quorum.listActiveRequests(
+            asUser('admin'),
+          );
+          final summary = active.singleWhere(
+            (r) => r.requestId == created.requestId,
+          );
+          expect(summary.productName, 'CoreLedger');
+          expect(summary.bankGroup, BankGroup.coreBanking);
+        },
+      );
+
       test('then auditor cannot create a request', () async {
         await expectLater(
           endpoints.quorum.createRequest(
@@ -361,6 +387,62 @@ void main() {
         expect(ticket.path, startsWith('requests/${created.requestId}/'));
         expect(ticket.uploadDescription, isNotEmpty);
       });
+
+      test(
+        'then a valid evidence upload is hashed, recorded, and downloadable',
+        () async {
+          final bytes = utf8.encode('{"change":"rotate-cipher"}');
+          final ticket = await endpoints.quorum.getEvidenceUploadDescription(
+            asUser('admin'),
+            created.requestId,
+            'change-evidence.json',
+            fileSizeBytes: bytes.length,
+          );
+          await session.storage.storeFile(
+            storageId: 'private',
+            path: ticket.path,
+            byteData: ByteData.view(
+              Uint8List.fromList(bytes).buffer,
+            ),
+          );
+
+          await endpoints.quorum.confirmEvidenceUpload(
+            asUser('admin'),
+            created.requestId,
+            ticket.path,
+            'change-evidence.json',
+          );
+
+          // An EvidenceFile row records name, type, size, path, and hash.
+          final files = await EvidenceFile.db.find(
+            session,
+            where: (t) => t.requestId.equals(created.requestId),
+          );
+          expect(files, hasLength(1));
+          final file = files.single;
+          expect(file.fileName, 'change-evidence.json');
+          expect(file.mimeType, 'application/json');
+          expect(file.sizeBytes, bytes.length);
+          expect(file.storagePath, ticket.path);
+          expect(
+            file.sha256Hash,
+            crypto.sha256.convert(Uint8List.fromList(bytes)).toString(),
+          );
+
+          // The room exposes the evidence name and a participant can
+          // download it; a non-participant still cannot.
+          final room = await endpoints.quorum.getRoom(
+            asUser('approverA'),
+            created.requestId,
+          );
+          expect(room.evidenceName, 'change-evidence.json');
+          final url = await endpoints.quorum.getEvidenceDownload(
+            asUser('approverA'),
+            created.requestId,
+          );
+          expect(url, isNotEmpty);
+        },
+      );
 
       test(
         'then oversized evidence is refused at ticket and confirm',
@@ -649,6 +731,50 @@ void main() {
           throwsA(isA<QuorumException>()),
         );
       });
+
+      test(
+        'then a code from a previous 120-second window is rejected',
+        () async {
+          // Materialize the per-request secret, then recompute what the
+          // code *was* in the previous window — it must fail closed now.
+          await endpoints.quorum.getRoom(asUser('admin'), created.requestId);
+          final state = await RotatingRoomCode.db.findFirstRow(
+            session,
+            where: (t) => t.requestId.equals(created.requestId),
+          );
+          expect(state, isNotNull);
+
+          String codeForWindow(int windowIndex) {
+            const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            final digest = crypto.Hmac(
+              crypto.sha1,
+              base64Decode(state!.codeSecret),
+            ).convert(utf8.encode('QuorumKey/room-code/v1:$windowIndex'));
+            return List.generate(
+              6,
+              (i) => alphabet[digest.bytes[i] % alphabet.length],
+            ).join();
+          }
+
+          const windowMs = 120000;
+          final currentIndex =
+              DateTime.now().millisecondsSinceEpoch ~/ windowMs;
+          final oldCode = codeForWindow(currentIndex - 1);
+          final currentCode = codeForWindow(currentIndex);
+          expect(oldCode, isNot(currentCode));
+
+          await expectLater(
+            endpoints.quorum.signRequest(
+              asUser('approverA'),
+              requestId: created.requestId,
+              keyId: 1,
+              signature: 'AAAA',
+              accessCode: oldCode,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+        },
+      );
 
       test(
         'then signatures alone do not approve — the coordinated signal is required',
