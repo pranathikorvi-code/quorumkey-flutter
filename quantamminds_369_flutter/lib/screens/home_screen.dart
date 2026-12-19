@@ -269,30 +269,33 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Dev-only demo helper: seeds the predefined sample requests on demand.
-  /// The endpoint is idempotent per request title, so repeat clicks never
-  /// duplicate data.
-  Future<void> _loadDemoData() async {
-    try {
-      final created = await client.seed.seedDemoRequests();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            created > 0
-                ? 'Demo data loaded — $created request(s) added.'
-                : 'Demo data is already loaded.',
-          ),
+  /// Demo helper: fills the create-request form with realistic predefined
+  /// banking data. Never submits — the user reviews and presses
+  /// "Create request" themselves so the normal room-code flow runs.
+  void _loadDemoData() {
+    setState(() {
+      _title.text = 'Increase UPI Daily Transaction Limit';
+      _productName.text = 'Core Banking Switch v4.2';
+      _description.text =
+          'Raise the daily UPI transaction cap for retail customers '
+          'following the revised NPCI circular and Q3 volume targets.';
+      _changesSummary.text =
+          'max_daily_limit: 100000 -> 200000\n'
+          'per_txn_cap: 100000 -> 200000\n'
+          'risk_scoring_threshold: 0.82 -> 0.78';
+      _environment.text = 'production';
+      _bankGroup = BankGroup.retail;
+      _createError = null;
+      _created = null;
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text(
+          'Demo data loaded into the form — review it and press '
+          '"Create request".',
         ),
-      );
-      await _refresh();
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(errorText(e))),
-        );
-      }
-    }
+      ),
+    );
   }
 
   @override
@@ -325,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ],
                 ),
               ),
-              if (widget.user.role != UserRole.auditor)
+              if (isAdmin)
                 TextButton.icon(
                   onPressed: _loadDemoData,
                   icon: const Icon(Icons.science_outlined, size: 16),
