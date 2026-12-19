@@ -586,9 +586,7 @@ class _ApproverRow extends StatelessWidget {
           ),
           if (approver.signed)
             Icon(
-              approver.motionConfirmed
-                  ? Icons.verified
-                  : Icons.draw_outlined,
+              approver.motionConfirmed ? Icons.verified : Icons.draw_outlined,
               color: approver.motionConfirmed ? Qk.emerald : Qk.amberBright,
               size: 20,
             )
@@ -624,8 +622,7 @@ class _MotionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final confirmed =
-        state.approvers.where((a) => a.motionConfirmed).length;
+    final confirmed = state.approvers.where((a) => a.motionConfirmed).length;
     final deadline = state.motionDeadline;
     final remaining = deadline?.difference(DateTime.now());
     final windowLabel = remaining == null || remaining.isNegative
@@ -685,7 +682,11 @@ class _MotionCard extends StatelessWidget {
                 ),
                 child: const Row(
                   children: [
-                    Icon(Icons.screen_rotation, color: Qk.amberBright, size: 20),
+                    Icon(
+                      Icons.screen_rotation,
+                      color: Qk.amberBright,
+                      size: 20,
+                    ),
                     SizedBox(width: 10),
                     Expanded(
                       child: Text(

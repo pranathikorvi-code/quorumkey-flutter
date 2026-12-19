@@ -577,6 +577,16 @@ class Endpoints extends _is.EndpointDispatch {
                     params['requestId'],
                   ),
         ),
+        'deleteMyAccount': _is.MethodConnector(
+          name: 'deleteMyAccount',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .deleteMyAccount(session),
+        ),
         'listAudit': _is.MethodConnector(
           name: 'listAudit',
           params: {},

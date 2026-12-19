@@ -16,6 +16,48 @@ class AccountScreen extends StatelessWidget {
     await client.auth.signOutDevice();
   }
 
+  Future<void> _deleteAccount(BuildContext context) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Qk.card,
+        title: const Text('Delete account?'),
+        content: const Text(
+          'This permanently deletes your account, your signing keys, and '
+          'your seats on pending requests. Approved history stays in the '
+          'audit log. This cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Qk.red),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete forever'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+
+    try {
+      await client.quorum.deleteMyAccount();
+    } catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('$e')));
+      }
+      return;
+    }
+    // The server already removed the auth user; clear the local session too.
+    try {
+      await client.auth.signOutDevice();
+    } catch (_) {}
+  }
+
   @override
   Widget build(BuildContext context) {
     final initials = user.displayName
@@ -124,6 +166,14 @@ class AccountScreen extends StatelessWidget {
             foregroundColor: Qk.red,
             side: const BorderSide(color: Qk.red),
           ),
+        ),
+        const SizedBox(height: 10),
+        TextButton.icon(
+          key: const ValueKey('btn-delete-account'),
+          onPressed: () => _deleteAccount(context),
+          icon: const Icon(Icons.delete_forever_outlined, size: 18),
+          label: const Text('Delete account and all my data'),
+          style: TextButton.styleFrom(foregroundColor: Qk.red),
         ),
       ],
     );

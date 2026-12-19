@@ -485,6 +485,15 @@ class EndpointQuorum extends _isc.EndpointRef {
         {'requestId': requestId},
       );
 
+  /// Delete the caller's account and all of their QuorumKey data in one step.
+  /// Pending requests they created or were seated on are cancelled first;
+  /// audit entries are kept (they hold only a user ID, not personal data).
+  _ida.Future<void> deleteMyAccount() => caller.callServerEndpoint<void>(
+    'quorum',
+    'deleteMyAccount',
+    {},
+  );
+
   /// Admin/Auditor: list the tamper-evident audit log (newest first).
   _ida.Future<List<_i5tgntze.AuditEntry>> listAudit() =>
       caller.callServerEndpoint<List<_i5tgntze.AuditEntry>>(

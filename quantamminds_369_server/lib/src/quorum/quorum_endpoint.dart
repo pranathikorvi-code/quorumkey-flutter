@@ -343,6 +343,78 @@ class QuorumEndpoint extends Endpoint {
     return _roomState(session, request);
   }
 
+  /// Delete the caller's account and all of their QuorumKey data in one step.
+  /// Pending requests they created or were seated on are cancelled first;
+  /// audit entries are kept (they hold only a user ID, not personal data).
+  Future<void> deleteMyAccount(Session session) async {
+    final authUserId = _authUserId(session);
+    final user = await AppUser.db.findFirstRow(
+      session,
+      where: (t) => t.authUserId.equals(authUserId),
+    );
+    if (user == null) {
+      throw QuorumException(message: 'No QuorumKey account to delete.');
+    }
+
+    final mySeats = await RequestApprover.db.find(
+      session,
+      where: (t) => t.authUserId.equals(authUserId),
+    );
+    final created = await ApprovalRequest.db.find(
+      session,
+      where: (t) => t.requestedByAuthUserId.equals(authUserId),
+    );
+
+    final affectedIds = <int>{
+      for (final s in mySeats) s.requestId,
+      for (final r in created) r.id!,
+    };
+    for (final id in affectedIds) {
+      final request = await ApprovalRequest.db.findById(session, id);
+      if (request == null || request.status != ApprovalStatus.pending) {
+        continue;
+      }
+      request.status = ApprovalStatus.cancelled;
+      await ApprovalRequest.db.updateRow(session, request);
+      await _audit(
+        session,
+        requestId: id,
+        authUserId: authUserId,
+        action: 'request_cancelled',
+        details:
+            '"${request.title}" cancelled — ${user.displayName} deleted their account',
+      );
+    }
+
+    await RequestApprover.db.deleteWhere(
+      session,
+      where: (t) => t.authUserId.equals(authUserId),
+    );
+    for (final request in created) {
+      await RequestApprover.db.deleteWhere(
+        session,
+        where: (t) => t.requestId.equals(request.id!),
+      );
+      await ApprovalRequest.db.deleteRow(session, request);
+    }
+    await SigningKey.db.deleteWhere(
+      session,
+      where: (t) => t.authUserId.equals(authUserId),
+    );
+    await AppUser.db.deleteRow(session, user);
+    await AuthServices.instance.authUsers.delete(
+      session,
+      authUserId: authUserId,
+    );
+    await _audit(
+      session,
+      requestId: null,
+      authUserId: authUserId,
+      action: 'account_deleted',
+      details: '${user.displayName} deleted their account',
+    );
+  }
+
   /// Admin/Auditor: list the tamper-evident audit log (newest first).
   Future<List<AuditEntry>> listAudit(Session session) async {
     await _requireRole(session, {UserRole.admin, UserRole.auditor});
