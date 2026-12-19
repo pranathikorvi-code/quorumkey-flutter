@@ -25,10 +25,9 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  List<RequestSummary>? _requests;
-  String? _error;
   List<AuditEntryView>? _auditPreview;
   String? _auditError;
+  final _activeRequestsKey = GlobalKey<_ActiveRequestsState>();
 
   final _title = TextEditingController();
   final _description = TextEditingController();
@@ -42,7 +41,6 @@ class _HomeScreenState extends State<HomeScreen> {
   CreatedRequest? _created;
   Uint8List? _evidenceBytes;
   String? _evidenceName;
-  Timer? _poll;
 
   @override
   void initState() {
@@ -53,9 +51,6 @@ class _HomeScreenState extends State<HomeScreen> {
       }
     });
     _refresh();
-    // Keep the list fresh so requests that expire or get closed elsewhere
-    // don't linger as "Pending" while the user sits on this screen.
-    _poll = Timer.periodic(const Duration(seconds: 15), (_) => _refresh());
   }
 
   @override
@@ -66,7 +61,6 @@ class _HomeScreenState extends State<HomeScreen> {
     _productName.dispose();
     _environment.dispose();
     _roomCode.dispose();
-    _poll?.cancel();
     super.dispose();
   }
 
@@ -111,22 +105,10 @@ class _HomeScreenState extends State<HomeScreen> {
     await client.quorum.confirmEvidenceUpload(requestId, ticket.path, name);
   }
 
+  /// Refreshes only the data owned by this screen: the auditor's audit
+  /// preview and the active-requests list (which polls itself). The request
+  /// form's TextFields are never rebuilt by background refreshes.
   Future<void> _refresh() async {
-    // Auditors only read the audit log — the server refuses request lists
-    // for their role, so don't ask.
-    if (widget.user.role != UserRole.auditor) {
-      try {
-        final requests = await client.quorum.listActiveRequests();
-        if (mounted) {
-          setState(() {
-            _requests = requests;
-            _error = null;
-          });
-        }
-      } catch (e) {
-        if (mounted) setState(() => _error = errorText(e));
-      }
-    }
     if (widget.user.role == UserRole.auditor) {
       try {
         final entries = await client.quorum.listAudit();
@@ -140,6 +122,7 @@ class _HomeScreenState extends State<HomeScreen> {
         if (mounted) setState(() => _auditError = errorText(e));
       }
     }
+    await _activeRequestsKey.currentState?.reload();
   }
 
   Future<void> _createRequest() async {
@@ -347,8 +330,7 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 24),
           ],
           _ActiveRequests(
-            requests: _requests,
-            error: _error,
+            key: _activeRequestsKey,
             onOpen: _openRequest,
             onArchive: _archive,
             showForAdmin: isAdmin,
@@ -651,26 +633,83 @@ class _JoinRoomCard extends StatelessWidget {
   }
 }
 
-class _ActiveRequests extends StatelessWidget {
-  final List<RequestSummary>? requests;
-  final String? error;
+/// Active-requests list. Owns its own polling timer so background refreshes
+/// rebuild only this widget — never the request form above it.
+class _ActiveRequests extends StatefulWidget {
   final ValueChanged<RequestSummary> onOpen;
   final ValueChanged<RequestSummary> onArchive;
   final bool showForAdmin;
 
   const _ActiveRequests({
-    required this.requests,
-    required this.error,
+    super.key,
     required this.onOpen,
     required this.onArchive,
     required this.showForAdmin,
   });
 
   @override
+  State<_ActiveRequests> createState() => _ActiveRequestsState();
+}
+
+class _ActiveRequestsState extends State<_ActiveRequests> {
+  List<RequestSummary>? _requests;
+  String? _error;
+  Timer? _poll;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.showForAdmin) _startPolling();
+  }
+
+  @override
+  void didUpdateWidget(_ActiveRequests oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.showForAdmin == oldWidget.showForAdmin) return;
+    if (widget.showForAdmin) {
+      _startPolling();
+    } else {
+      _poll?.cancel();
+      _poll = null;
+    }
+  }
+
+  void _startPolling() {
+    _load();
+    // Keep the list fresh so requests that expire or get closed elsewhere
+    // don't linger as "Pending" while the user sits on this screen.
+    _poll = Timer.periodic(const Duration(seconds: 15), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _poll?.cancel();
+    super.dispose();
+  }
+
+  Future<void> reload() => _load();
+
+  Future<void> _load() async {
+    try {
+      final requests = await client.quorum.listActiveRequests();
+      if (mounted) {
+        setState(() {
+          _requests = requests;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = errorText(e));
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    if (!showForAdmin) {
+    if (!widget.showForAdmin) {
       return const SizedBox.shrink();
     }
+    final requests = _requests;
+    final error = _error;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -682,7 +721,7 @@ class _ActiveRequests extends StatelessWidget {
         ),
         const SizedBox(height: 12),
         if (error != null)
-          Text(error!, style: const TextStyle(color: Qk.red, fontSize: 13))
+          Text(error, style: const TextStyle(color: Qk.red, fontSize: 13))
         else if (requests == null)
           const Center(
             child: Padding(
@@ -690,7 +729,7 @@ class _ActiveRequests extends StatelessWidget {
               child: CircularProgressIndicator(),
             ),
           )
-        else if (requests!.isEmpty)
+        else if (requests.isEmpty)
           const Card(
             child: Padding(
               padding: EdgeInsets.all(24),
@@ -703,11 +742,11 @@ class _ActiveRequests extends StatelessWidget {
             ),
           )
         else
-          for (final r in requests!) ...[
+          for (final r in requests) ...[
             _RequestTile(
               summary: r,
-              onTap: () => onOpen(r),
-              onArchive: () => onArchive(r),
+              onTap: () => widget.onOpen(r),
+              onArchive: () => widget.onArchive(r),
             ),
             const SizedBox(height: 10),
           ],
