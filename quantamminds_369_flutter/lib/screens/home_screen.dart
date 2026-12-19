@@ -269,6 +269,32 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Dev-only demo helper: seeds the predefined sample requests on demand.
+  /// The endpoint is idempotent per request title, so repeat clicks never
+  /// duplicate data.
+  Future<void> _loadDemoData() async {
+    try {
+      final created = await client.seed.seedDemoRequests();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            created > 0
+                ? 'Demo data loaded — $created request(s) added.'
+                : 'Demo data is already loaded.',
+          ),
+        ),
+      );
+      await _refresh();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(errorText(e))),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isAdmin = widget.user.role == UserRole.admin;
@@ -279,16 +305,34 @@ class _HomeScreenState extends State<HomeScreen> {
       child: ListView(
         padding: const EdgeInsets.all(24),
         children: [
-          Text(
-            'Welcome back, ${widget.user.displayName.split(' ').first}',
-            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            _subtitle(),
-            style: const TextStyle(color: Qk.textMuted),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Welcome back, ${widget.user.displayName.split(' ').first}',
+                      style: Theme.of(context).textTheme.headlineSmall
+                          ?.copyWith(fontWeight: FontWeight.w700),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _subtitle(),
+                      style: const TextStyle(color: Qk.textMuted),
+                    ),
+                  ],
+                ),
+              ),
+              if (widget.user.role != UserRole.auditor)
+                TextButton.icon(
+                  onPressed: _loadDemoData,
+                  icon: const Icon(Icons.science_outlined, size: 16),
+                  label: const Text('Load demo data'),
+                  style: TextButton.styleFrom(foregroundColor: Qk.teal),
+                ),
+            ],
           ),
           const SizedBox(height: 24),
           if (isAdmin) ...[
