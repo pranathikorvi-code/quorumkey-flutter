@@ -117,6 +117,7 @@ class QuorumEndpoint extends Endpoint {
     );
     final summaries = <RequestSummary>[];
     for (final request in requests) {
+      if (await _expireIfPastDue(session, request)) continue;
       summaries.add(await _toSummary(session, request));
     }
     return summaries;
@@ -683,22 +684,33 @@ class QuorumEndpoint extends Endpoint {
     throw QuorumException(message: 'Could not allocate a room code.');
   }
 
+  /// Marks a pending request expired once its deadline has passed, and
+  /// writes the audit entry. Returns true when it just expired.
+  Future<bool> _expireIfPastDue(
+    Session session,
+    ApprovalRequest request,
+  ) async {
+    if (request.status != ApprovalStatus.pending ||
+        !request.expiresAt.isBefore(DateTime.now())) {
+      return false;
+    }
+    request.status = ApprovalStatus.expired;
+    await ApprovalRequest.db.updateRow(session, request);
+    await _audit(
+      session,
+      requestId: request.id,
+      authUserId: null,
+      action: 'request_expired',
+      details: '"${request.title}" expired',
+    );
+    return true;
+  }
+
   Future<RoomState> _roomState(
     Session session,
     ApprovalRequest request,
   ) async {
-    if (request.status == ApprovalStatus.pending &&
-        request.expiresAt.isBefore(DateTime.now())) {
-      request.status = ApprovalStatus.expired;
-      await ApprovalRequest.db.updateRow(session, request);
-      await _audit(
-        session,
-        requestId: request.id,
-        authUserId: null,
-        action: 'request_expired',
-        details: '"${request.title}" expired',
-      );
-    }
+    await _expireIfPastDue(session, request);
 
     final seats = await RequestApprover.db.find(
       session,

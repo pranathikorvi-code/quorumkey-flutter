@@ -37,6 +37,11 @@ class _HomeScreenState extends State<HomeScreen> {
   @override
   void initState() {
     super.initState();
+    _title.addListener(() {
+      if (_createError != null && mounted) {
+        setState(() => _createError = null);
+      }
+    });
     _refresh();
   }
 
@@ -141,15 +146,22 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  /// Push a room screen and refresh the request list + form when the user
+  /// comes back — the room may have rejected, approved, or archived it.
+  Future<void> _pushRoom(Widget screen) async {
+    await Navigator.of(context).push(MaterialPageRoute(builder: (_) => screen));
+    if (!mounted) return;
+    setState(() => _createError = null);
+    _refresh();
+  }
+
   Future<void> _joinByCode() async {
     final code = _roomCode.text.trim();
     if (code.isEmpty) return;
     try {
       final state = await client.quorum.joinRoom(code);
       if (mounted) {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => RoomScreen(initial: state)),
-        );
+        await _pushRoom(RoomScreen(initial: state));
       }
     } catch (e) {
       if (mounted) {
@@ -199,9 +211,7 @@ class _HomeScreenState extends State<HomeScreen> {
     try {
       final state = await client.quorum.getRoom(summary.requestId);
       if (mounted) {
-        Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => RoomScreen(initial: state)),
-        );
+        await _pushRoom(RoomScreen(initial: state));
       }
     } catch (e) {
       if (mounted) {
@@ -249,11 +259,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 _evidenceName = null;
               }),
               onCreate: _createRequest,
-              onOpenRoom: (requestId) => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => RoomScreen(requestId: requestId),
-                ),
-              ),
+              onOpenRoom: (requestId) =>
+                  _pushRoom(RoomScreen(requestId: requestId)),
             ),
             const SizedBox(height: 24),
           ],

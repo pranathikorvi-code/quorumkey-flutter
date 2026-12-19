@@ -628,6 +628,38 @@ void main() {
         },
       );
 
+      test('then expired requests leave the active list', () async {
+        // Force the request past its deadline directly in the database.
+        final row = await ApprovalRequest.db.findById(
+          session,
+          created.requestId,
+        );
+        await ApprovalRequest.db.updateRow(
+          session,
+          row!
+            ..expiresAt = DateTime.now().subtract(
+              const Duration(minutes: 1),
+            ),
+        );
+
+        final active = await endpoints.quorum.listActiveRequests(
+          asUser('admin'),
+        );
+        expect(
+          active.where((r) => r.requestId == created.requestId),
+          isEmpty,
+        );
+
+        // Listing marked it expired and wrote the audit entry.
+        final stored = await ApprovalRequest.db.findById(
+          session,
+          created.requestId,
+        );
+        expect(stored?.status, ApprovalStatus.expired);
+        final audit = await endpoints.quorum.listAudit(asUser('admin'));
+        expect(audit.any((e) => e.action == 'request_expired'), isTrue);
+      });
+
       test(
         'then deleting an account removes the user, keys, and seats',
         () async {
