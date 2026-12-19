@@ -34,6 +34,8 @@ class _RoomScreenState extends State<RoomScreen> {
   StreamSubscription<bool>? _shakeSub;
   bool _signing = false;
   bool _motionSending = false;
+  bool _initialLoadFailed = false;
+  bool _offline = false;
   String? _actionError;
 
   int get _requestId => _state?.requestId ?? widget.requestId!;
@@ -61,11 +63,17 @@ class _RoomScreenState extends State<RoomScreen> {
         setState(() {
           _state = state;
           _actionError = null;
+          _initialLoadFailed = false;
+          _offline = false;
         });
         _syncMotionListener(state);
       }
     } catch (e) {
-      // Keep showing the last known state; the next poll may succeed.
+      if (mounted && _state == null) {
+        setState(() => _initialLoadFailed = true);
+      } else if (mounted) {
+        setState(() => _offline = true);
+      }
       debugPrint('Room poll failed: $e');
     }
   }
@@ -248,6 +256,51 @@ class _RoomScreenState extends State<RoomScreen> {
   Widget build(BuildContext context) {
     final state = _state;
     if (state == null) {
+      if (_initialLoadFailed) {
+        return Scaffold(
+          appBar: AppBar(title: const Text('Approval room')),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.cloud_off_outlined,
+                    color: Qk.textMuted,
+                    size: 40,
+                  ),
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Could not load this room.\nCheck the room code or your connection.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: Qk.textMuted),
+                  ),
+                  const SizedBox(height: 20),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      FilledButton.tonal(
+                        key: const ValueKey('btn-room-retry'),
+                        onPressed: () {
+                          setState(() => _initialLoadFailed = false);
+                          _refresh();
+                        },
+                        child: const Text('Retry'),
+                      ),
+                      const SizedBox(width: 12),
+                      TextButton(
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        child: const Text('Go back'),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      }
       return const Scaffold(
         body: Center(child: CircularProgressIndicator()),
       );
@@ -282,6 +335,26 @@ class _RoomScreenState extends State<RoomScreen> {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
+            if (_offline)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.cloud_off_outlined,
+                      color: Qk.amberBright,
+                      size: 16,
+                    ),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Connection lost — retrying…',
+                        style: TextStyle(color: Qk.amberBright, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             _StatusBanner(state: state),
             const SizedBox(height: 16),
             _RequestCard(state: state),
