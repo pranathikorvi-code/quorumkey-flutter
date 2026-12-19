@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 import 'package:serverpod_auth_idp_flutter/serverpod_auth_idp_flutter.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../client.dart';
 import '../services/motion_service.dart';
@@ -196,6 +197,17 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
+  Future<void> _downloadEvidence() async {
+    final state = _state;
+    if (state == null) return;
+    try {
+      final url = await client.quorum.getEvidenceDownload(state.requestId);
+      await launchUrl(Uri.parse(url), webOnlyWindowName: '_blank');
+    } catch (e) {
+      if (mounted) setState(() => _actionError = '$e');
+    }
+  }
+
   Future<void> _archive() async {
     final state = _state;
     if (state == null) return;
@@ -273,6 +285,13 @@ class _RoomScreenState extends State<RoomScreen> {
             _StatusBanner(state: state),
             const SizedBox(height: 16),
             _RequestCard(state: state),
+            if (state.evidenceName != null) ...[
+              const SizedBox(height: 16),
+              _EvidenceCard(
+                fileName: state.evidenceName!,
+                onDownload: _downloadEvidence,
+              ),
+            ],
             const SizedBox(height: 16),
             _QuorumRail(state: state),
             if (pending && state.motionNonce != null) ...[
@@ -522,6 +541,49 @@ class _RequestCard extends StatelessWidget {
                   color: Qk.teal,
                 ),
               ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _EvidenceCard extends StatelessWidget {
+  final String fileName;
+  final VoidCallback onDownload;
+
+  const _EvidenceCard({required this.fileName, required this.onDownload});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const Icon(Icons.attach_file, color: Qk.teal, size: 20),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Evidence attached',
+                    style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                  ),
+                  Text(
+                    fileName,
+                    style: const TextStyle(color: Qk.textMuted, fontSize: 12),
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            FilledButton.tonalIcon(
+              onPressed: onDownload,
+              icon: const Icon(Icons.download, size: 18),
+              label: const Text('Download'),
             ),
           ],
         ),

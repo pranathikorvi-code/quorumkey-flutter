@@ -1,5 +1,6 @@
 // Serverpod's Flutter packages still build on package:flutter/material.dart.
 // ignore: deprecated_member_use
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:quantamminds_369_client/quantamminds_369_client.dart';
@@ -30,6 +31,8 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _creating = false;
   String? _createError;
   CreatedRequest? _created;
+  Uint8List? _evidenceBytes;
+  String? _evidenceName;
 
   @override
   void initState() {
@@ -44,6 +47,47 @@ class _HomeScreenState extends State<HomeScreen> {
     _environment.dispose();
     _roomCode.dispose();
     super.dispose();
+  }
+
+  static const _evidenceExtensions = [
+    'pdf',
+    'png',
+    'jpg',
+    'jpeg',
+    'txt',
+    'log',
+    'csv',
+    'md',
+  ];
+
+  Future<void> _pickEvidence() async {
+    final files = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: _evidenceExtensions,
+    );
+    final file = files.firstOrNull;
+    if (file == null) return;
+    final bytes = await file.readAsBytes();
+    setState(() {
+      _evidenceBytes = bytes;
+      _evidenceName = file.name;
+    });
+  }
+
+  Future<void> _uploadEvidence(int requestId) async {
+    final bytes = _evidenceBytes;
+    final name = _evidenceName;
+    if (bytes == null || name == null) return;
+    final ticket = await client.quorum.getEvidenceUploadDescription(
+      requestId,
+      name,
+    );
+    final uploader = FileUploader(ticket.uploadDescription);
+    final uploaded = await uploader.uploadByteData(
+      ByteData.view(bytes.buffer, bytes.offsetInBytes, bytes.lengthInBytes),
+    );
+    if (!uploaded) throw Exception('Evidence upload failed.');
+    await client.quorum.confirmEvidenceUpload(requestId, ticket.path, name);
   }
 
   Future<void> _refresh() async {
@@ -78,6 +122,16 @@ class _HomeScreenState extends State<HomeScreen> {
       );
       _title.clear();
       _description.clear();
+      if (_evidenceBytes != null) {
+        try {
+          await _uploadEvidence(created.requestId);
+          _createError = null;
+        } catch (e) {
+          _createError = 'Request created, but evidence upload failed: $e';
+        }
+        _evidenceBytes = null;
+        _evidenceName = null;
+      }
       await _refresh();
       if (mounted) setState(() => _created = created);
     } catch (e) {
@@ -188,6 +242,12 @@ class _HomeScreenState extends State<HomeScreen> {
               creating: _creating,
               error: _createError,
               created: _created,
+              evidenceName: _evidenceName,
+              onPickEvidence: _pickEvidence,
+              onClearEvidence: () => setState(() {
+                _evidenceBytes = null;
+                _evidenceName = null;
+              }),
               onCreate: _createRequest,
               onOpenRoom: (requestId) => Navigator.of(context).push(
                 MaterialPageRoute(
@@ -231,6 +291,9 @@ class _CreateRequestCard extends StatelessWidget {
   final bool creating;
   final String? error;
   final CreatedRequest? created;
+  final String? evidenceName;
+  final VoidCallback onPickEvidence;
+  final VoidCallback onClearEvidence;
   final VoidCallback onCreate;
   final ValueChanged<int> onOpenRoom;
 
@@ -241,6 +304,9 @@ class _CreateRequestCard extends StatelessWidget {
     required this.creating,
     required this.error,
     required this.created,
+    required this.evidenceName,
+    required this.onPickEvidence,
+    required this.onClearEvidence,
     required this.onCreate,
     required this.onOpenRoom,
   });
@@ -292,6 +358,34 @@ class _CreateRequestCard extends StatelessWidget {
                 labelText: 'Target environment',
                 hintText: 'production',
               ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: onPickEvidence,
+                    icon: Icon(
+                      evidenceName == null
+                          ? Icons.attach_file
+                          : Icons.check_circle_outline,
+                      size: 18,
+                    ),
+                    label: Text(
+                      evidenceName == null
+                          ? 'Attach evidence (optional)'
+                          : 'Evidence: $evidenceName',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ),
+                if (evidenceName != null)
+                  IconButton(
+                    icon: const Icon(Icons.close, size: 18),
+                    tooltip: 'Remove evidence',
+                    onPressed: onClearEvidence,
+                  ),
+              ],
             ),
             if (error != null) ...[
               const SizedBox(height: 10),

@@ -15,6 +15,16 @@ class QuorumEndpoint extends Endpoint {
   static const _roomCodeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   static const _requestLifetime = Duration(minutes: 10);
   static const _motionWindow = Duration(seconds: 30);
+  static const _allowedEvidenceExtensions = {
+    'pdf',
+    'png',
+    'jpg',
+    'jpeg',
+    'txt',
+    'log',
+    'csv',
+    'md',
+  };
 
   @override
   bool get requireLogin => true;
@@ -370,6 +380,112 @@ class QuorumEndpoint extends Endpoint {
     return _roomState(session, request);
   }
 
+  /// Admin: get an upload ticket for an evidence file on a pending request.
+  /// The file type is checked before the upload is allowed.
+  Future<EvidenceUploadTicket> getEvidenceUploadDescription(
+    Session session,
+    int requestId,
+    String fileName,
+  ) async {
+    await _requireRole(session, {UserRole.admin});
+    final request = await ApprovalRequest.db.findById(session, requestId);
+    if (request == null) {
+      throw QuorumException(message: 'Request not found.');
+    }
+    await _ensurePending(session, request);
+
+    final ext = fileName.trim().split('.').last.toLowerCase();
+    if (fileName.trim().isEmpty ||
+        !fileName.contains('.') ||
+        !_allowedEvidenceExtensions.contains(ext)) {
+      throw QuorumException(
+        message:
+            'File type not allowed. Use one of: '
+            '${_allowedEvidenceExtensions.join(', ')}.',
+      );
+    }
+
+    final path =
+        'requests/${request.id}/evidence-${_newMotionNonce().toLowerCase()}.$ext';
+    final uploadDescription = await session.storage.createUploadDescription(
+      storageId: 'private',
+      path: path,
+    );
+    return EvidenceUploadTicket(
+      uploadDescription: uploadDescription,
+      path: path,
+    );
+  }
+
+  /// Admin: confirm an evidence upload and attach it to the request.
+  Future<RoomState> confirmEvidenceUpload(
+    Session session,
+    int requestId,
+    String path,
+    String fileName,
+  ) async {
+    final user = await _requireRole(session, {UserRole.admin});
+    final request = await ApprovalRequest.db.findById(session, requestId);
+    if (request == null) {
+      throw QuorumException(message: 'Request not found.');
+    }
+    await _ensurePending(session, request);
+
+    if (!path.startsWith('requests/$requestId/')) {
+      throw QuorumException(message: 'Invalid evidence path.');
+    }
+    final exists = await session.storage.fileExists(
+      storageId: 'private',
+      path: path,
+    );
+    if (!exists) {
+      throw QuorumException(message: 'Evidence upload not found.');
+    }
+
+    request
+      ..evidencePath = path
+      ..evidenceName = fileName.trim().replaceAll(RegExp(r'[\\/]'), ' ');
+    await ApprovalRequest.db.updateRow(session, request);
+    await _audit(
+      session,
+      requestId: requestId,
+      authUserId: user.authUserId,
+      action: 'evidence_attached',
+      details: '"${request.title}" evidence=${request.evidenceName}',
+    );
+    return _roomState(session, request);
+  }
+
+  /// Download URL for a request's evidence file. Allowed for the requestor,
+  /// seated approvers, and auditors — nobody else.
+  Future<String> getEvidenceDownload(Session session, int requestId) async {
+    final user = await _requireAppUser(session);
+    final request = await ApprovalRequest.db.findById(session, requestId);
+    if (request == null) {
+      throw QuorumException(message: 'Request not found.');
+    }
+    if (request.evidencePath == null) {
+      throw QuorumException(message: 'No evidence attached.');
+    }
+
+    final isAdmin = user.role == UserRole.admin;
+    final isAuditor = user.role == UserRole.auditor;
+    final seat = await RequestApprover.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.requestId.equals(requestId) & t.authUserId.equals(user.authUserId),
+    );
+    if (!isAdmin && !isAuditor && seat == null) {
+      throw QuorumException(message: 'You cannot access this evidence.');
+    }
+
+    final url = await session.storage.temporaryDownloadUrl(
+      storageId: 'private',
+      path: request.evidencePath!,
+    );
+    return url.toString();
+  }
+
   /// Delete the caller's account and all of their QuorumKey data in one step.
   /// Pending requests they created or were seated on are cancelled first;
   /// audit entries are kept (they hold only a user ID, not personal data).
@@ -652,6 +768,7 @@ class QuorumEndpoint extends Endpoint {
       motionNonce: request.motionNonce,
       motionDeadline: request.motionDeadline,
       canSubmitMotion: canSubmitMotion,
+      evidenceName: request.evidenceName,
       approvers: seats
           .map(
             (s) => ApproverStatus(

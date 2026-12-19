@@ -13,6 +13,8 @@ fields:
   expiresAt: DateTime
   motionNonce: String?
   motionDeadline: DateTime?
+  evidencePath: String?
+  evidenceName: String?
   createdAt: DateTime, default=now
 indexes:
   approval_request_room_code_unique:

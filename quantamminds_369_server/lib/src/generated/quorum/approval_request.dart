@@ -29,6 +29,8 @@ abstract class ApprovalRequest
     required this.expiresAt,
     this.motionNonce,
     this.motionDeadline,
+    this.evidencePath,
+    this.evidenceName,
     DateTime? createdAt,
   }) : status = status ?? _io2htw7j.ApprovalStatus.pending,
        createdAt = createdAt ?? DateTime.now();
@@ -46,6 +48,8 @@ abstract class ApprovalRequest
     required DateTime expiresAt,
     String? motionNonce,
     DateTime? motionDeadline,
+    String? evidencePath,
+    String? evidenceName,
     DateTime? createdAt,
   }) = _ApprovalRequestImpl;
 
@@ -75,6 +79,8 @@ abstract class ApprovalRequest
           : _is.DateTimeJsonExtension.fromJson(
               jsonSerialization['motionDeadline'],
             ),
+      evidencePath: jsonSerialization['evidencePath'] as String?,
+      evidenceName: jsonSerialization['evidenceName'] as String?,
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _is.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -110,6 +116,10 @@ abstract class ApprovalRequest
 
   DateTime? motionDeadline;
 
+  String? evidencePath;
+
+  String? evidenceName;
+
   DateTime createdAt;
 
   @override
@@ -131,6 +141,8 @@ abstract class ApprovalRequest
     DateTime? expiresAt,
     String? motionNonce,
     DateTime? motionDeadline = const _is.$UndefinedDateTime(),
+    String? evidencePath,
+    String? evidenceName,
     DateTime? createdAt,
   });
   @override
@@ -149,6 +161,8 @@ abstract class ApprovalRequest
       'expiresAt': expiresAt.toJson(),
       if (motionNonce != null) 'motionNonce': motionNonce,
       if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
+      if (evidencePath != null) 'evidencePath': evidencePath,
+      if (evidenceName != null) 'evidenceName': evidenceName,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -169,6 +183,8 @@ abstract class ApprovalRequest
       'expiresAt': expiresAt.toJson(),
       if (motionNonce != null) 'motionNonce': motionNonce,
       if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
+      if (evidencePath != null) 'evidencePath': evidencePath,
+      if (evidenceName != null) 'evidenceName': evidenceName,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -217,6 +233,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     required DateTime expiresAt,
     String? motionNonce,
     DateTime? motionDeadline,
+    String? evidencePath,
+    String? evidenceName,
     DateTime? createdAt,
   }) : super._(
          id: id,
@@ -231,6 +249,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
          expiresAt: expiresAt,
          motionNonce: motionNonce,
          motionDeadline: motionDeadline,
+         evidencePath: evidencePath,
+         evidenceName: evidenceName,
          createdAt: createdAt,
        );
 
@@ -251,6 +271,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     DateTime? expiresAt,
     Object? motionNonce = _Undefined,
     DateTime? motionDeadline = const _is.$UndefinedDateTime(),
+    Object? evidencePath = _Undefined,
+    Object? evidenceName = _Undefined,
     DateTime? createdAt,
   }) {
     return ApprovalRequest(
@@ -269,6 +291,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
       motionDeadline: motionDeadline is _is.UndefinedSentinel
           ? this.motionDeadline
           : motionDeadline,
+      evidencePath: evidencePath is String? ? evidencePath : this.evidencePath,
+      evidenceName: evidenceName is String? ? evidenceName : this.evidenceName,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -340,6 +364,18 @@ class ApprovalRequestUpdateTable extends _is.UpdateTable<ApprovalRequestTable> {
         value,
       );
 
+  _is.ColumnValue<String, String> evidencePath(String? value) =>
+      _is.ColumnValue(
+        table.evidencePath,
+        value,
+      );
+
+  _is.ColumnValue<String, String> evidenceName(String? value) =>
+      _is.ColumnValue(
+        table.evidenceName,
+        value,
+      );
+
   _is.ColumnValue<DateTime, DateTime> createdAt(DateTime value) =>
       _is.ColumnValue(
         table.createdAt,
@@ -397,6 +433,14 @@ class ApprovalRequestTable extends _is.Table<int?> {
       'motionDeadline',
       this,
     );
+    evidencePath = _is.ColumnString(
+      'evidencePath',
+      this,
+    );
+    evidenceName = _is.ColumnString(
+      'evidenceName',
+      this,
+    );
     createdAt = _is.ColumnDateTime(
       'createdAt',
       this,
@@ -428,6 +472,10 @@ class ApprovalRequestTable extends _is.Table<int?> {
 
   late final _is.ColumnDateTime motionDeadline;
 
+  late final _is.ColumnString evidencePath;
+
+  late final _is.ColumnString evidenceName;
+
   late final _is.ColumnDateTime createdAt;
 
   @override
@@ -444,6 +492,8 @@ class ApprovalRequestTable extends _is.Table<int?> {
     expiresAt,
     motionNonce,
     motionDeadline,
+    evidencePath,
+    evidenceName,
     createdAt,
   ];
 }

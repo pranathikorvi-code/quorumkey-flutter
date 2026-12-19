@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:cryptography/cryptography.dart';
 import 'package:quantamminds_369_server/src/generated/protocol.dart';
@@ -116,6 +117,27 @@ void main() {
         );
         await expectLater(
           endpoints.quorum.archiveRequest(signedOut, 1),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.getEvidenceUploadDescription(
+            signedOut,
+            1,
+            'a.pdf',
+          ),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.confirmEvidenceUpload(
+            signedOut,
+            1,
+            'requests/1/evidence-x.pdf',
+            'x.pdf',
+          ),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.getEvidenceDownload(signedOut, 1),
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
         await expectLater(
@@ -257,6 +279,135 @@ void main() {
           expect(seatB, isNotNull);
           expect(seatB!.signature, isNull);
           expect(seatB.motionConfirmedAt, isNull);
+        },
+      );
+
+      test('then only admin can request an evidence upload ticket', () async {
+        await expectLater(
+          endpoints.quorum.getEvidenceUploadDescription(
+            asUser('approverA'),
+            created.requestId,
+            'evidence.pdf',
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+        await expectLater(
+          endpoints.quorum.confirmEvidenceUpload(
+            asUser('auditor'),
+            created.requestId,
+            'requests/${created.requestId}/evidence-x.pdf',
+            'x.pdf',
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+      });
+
+      test('then disallowed evidence file types are refused', () async {
+        await expectLater(
+          endpoints.quorum.getEvidenceUploadDescription(
+            asUser('admin'),
+            created.requestId,
+            'payload.exe',
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+        await expectLater(
+          endpoints.quorum.getEvidenceUploadDescription(
+            asUser('admin'),
+            created.requestId,
+            'noextension',
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+
+        final ticket = await endpoints.quorum.getEvidenceUploadDescription(
+          asUser('admin'),
+          created.requestId,
+          'change-ticket.pdf',
+        );
+        expect(ticket.path, startsWith('requests/${created.requestId}/'));
+        expect(ticket.uploadDescription, isNotEmpty);
+      });
+
+      test(
+        'then confirming an upload that never happened is refused',
+        () async {
+          await expectLater(
+            endpoints.quorum.confirmEvidenceUpload(
+              asUser('admin'),
+              created.requestId,
+              'requests/${created.requestId}/evidence-abc12345.pdf',
+              'evidence.pdf',
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+          // A path outside this request's folder is refused outright.
+          await expectLater(
+            endpoints.quorum.confirmEvidenceUpload(
+              asUser('admin'),
+              created.requestId,
+              'requests/999999/evidence-x.pdf',
+              'x.pdf',
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+        },
+      );
+
+      test(
+        'then evidence downloads are limited to request participants',
+        () async {
+          // No evidence attached yet — refused for everyone.
+          await expectLater(
+            endpoints.quorum.getEvidenceDownload(
+              asUser('admin'),
+              created.requestId,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+
+          // Plant the file and point the request at it.
+          final evidencePath =
+              'requests/${created.requestId}/evidence-test.pdf';
+          final bytes = Uint8List.fromList(utf8.encode('pdf-bytes'));
+          await session.storage.storeFile(
+            storageId: 'private',
+            path: evidencePath,
+            byteData: ByteData.view(
+              bytes.buffer,
+              bytes.offsetInBytes,
+              bytes.length,
+            ),
+          );
+          final requestRow = await ApprovalRequest.db.findById(
+            session,
+            created.requestId,
+          );
+          await ApprovalRequest.db.updateRow(
+            session,
+            requestRow!
+              ..evidencePath = evidencePath
+              ..evidenceName = 'ticket.pdf',
+          );
+
+          // An approver with no seat on this request is refused.
+          await addUser('lateApprover', 'Late Approver', UserRole.approver);
+          await expectLater(
+            endpoints.quorum.getEvidenceDownload(
+              asUser('lateApprover'),
+              created.requestId,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+
+          // Seated approver, auditor, and admin can all get a URL.
+          for (final key in ['approverA', 'auditor', 'admin']) {
+            final url = await endpoints.quorum.getEvidenceDownload(
+              asUser(key),
+              created.requestId,
+            );
+            expect(url, isNotEmpty);
+          }
         },
       );
 

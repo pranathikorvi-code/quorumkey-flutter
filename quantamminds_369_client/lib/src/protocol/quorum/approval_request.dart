@@ -28,6 +28,8 @@ abstract class ApprovalRequest
     required this.expiresAt,
     this.motionNonce,
     this.motionDeadline,
+    this.evidencePath,
+    this.evidenceName,
     DateTime? createdAt,
   }) : status = status ?? _io2htw7j.ApprovalStatus.pending,
        createdAt = createdAt ?? DateTime.now();
@@ -45,6 +47,8 @@ abstract class ApprovalRequest
     required DateTime expiresAt,
     String? motionNonce,
     DateTime? motionDeadline,
+    String? evidencePath,
+    String? evidenceName,
     DateTime? createdAt,
   }) = _ApprovalRequestImpl;
 
@@ -74,6 +78,8 @@ abstract class ApprovalRequest
           : _isc.DateTimeJsonExtension.fromJson(
               jsonSerialization['motionDeadline'],
             ),
+      evidencePath: jsonSerialization['evidencePath'] as String?,
+      evidenceName: jsonSerialization['evidenceName'] as String?,
       createdAt: jsonSerialization['createdAt'] == null
           ? null
           : _isc.DateTimeJsonExtension.fromJson(jsonSerialization['createdAt']),
@@ -107,6 +113,10 @@ abstract class ApprovalRequest
 
   DateTime? motionDeadline;
 
+  String? evidencePath;
+
+  String? evidenceName;
+
   DateTime createdAt;
 
   /// Returns a shallow copy of this [ApprovalRequest]
@@ -125,6 +135,8 @@ abstract class ApprovalRequest
     DateTime? expiresAt,
     String? motionNonce,
     DateTime? motionDeadline = const _isc.$UndefinedDateTime(),
+    String? evidencePath,
+    String? evidenceName,
     DateTime? createdAt,
   });
   @override
@@ -143,6 +155,8 @@ abstract class ApprovalRequest
       'expiresAt': expiresAt.toJson(),
       if (motionNonce != null) 'motionNonce': motionNonce,
       if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
+      if (evidencePath != null) 'evidencePath': evidencePath,
+      if (evidenceName != null) 'evidenceName': evidenceName,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -163,6 +177,8 @@ abstract class ApprovalRequest
       'expiresAt': expiresAt.toJson(),
       if (motionNonce != null) 'motionNonce': motionNonce,
       if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
+      if (evidencePath != null) 'evidencePath': evidencePath,
+      if (evidenceName != null) 'evidenceName': evidenceName,
       'createdAt': createdAt.toJson(),
     };
   }
@@ -189,6 +205,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     required DateTime expiresAt,
     String? motionNonce,
     DateTime? motionDeadline,
+    String? evidencePath,
+    String? evidenceName,
     DateTime? createdAt,
   }) : super._(
          id: id,
@@ -203,6 +221,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
          expiresAt: expiresAt,
          motionNonce: motionNonce,
          motionDeadline: motionDeadline,
+         evidencePath: evidencePath,
+         evidenceName: evidenceName,
          createdAt: createdAt,
        );
 
@@ -223,6 +243,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
     DateTime? expiresAt,
     Object? motionNonce = _Undefined,
     DateTime? motionDeadline = const _isc.$UndefinedDateTime(),
+    Object? evidencePath = _Undefined,
+    Object? evidenceName = _Undefined,
     DateTime? createdAt,
   }) {
     return ApprovalRequest(
@@ -241,6 +263,8 @@ class _ApprovalRequestImpl extends ApprovalRequest {
       motionDeadline: motionDeadline is _isc.UndefinedSentinel
           ? this.motionDeadline
           : motionDeadline,
+      evidencePath: evidencePath is String? ? evidencePath : this.evidencePath,
+      evidenceName: evidenceName is String? ? evidenceName : this.evidenceName,
       createdAt: createdAt ?? this.createdAt,
     );
   }

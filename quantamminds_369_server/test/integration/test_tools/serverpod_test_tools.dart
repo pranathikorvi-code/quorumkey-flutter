@@ -21,6 +21,8 @@ import 'package:quantamminds_369_server/src/generated/quorum/audit_entry.dart'
     as _iqi9z37g;
 import 'package:quantamminds_369_server/src/generated/quorum/created_request.dart'
     as _il0b7hkx;
+import 'package:quantamminds_369_server/src/generated/quorum/evidence_upload_ticket.dart'
+    as _i6avtyw0;
 import 'package:quantamminds_369_server/src/generated/quorum/request_summary.dart'
     as _iejwqcij;
 import 'package:quantamminds_369_server/src/generated/quorum/room_state.dart'
@@ -1026,6 +1028,109 @@ class _QuorumEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_iirmrwnf.RoomState>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_i6avtyw0.EvidenceUploadTicket> getEvidenceUploadDescription(
+    _ist.TestSessionBuilder sessionBuilder,
+    int requestId,
+    String fileName,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'quorum',
+            method: 'getEvidenceUploadDescription',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'quorum',
+          methodName: 'getEvidenceUploadDescription',
+          parameters: _ist.testObjectToJson({
+            'requestId': requestId,
+            'fileName': fileName,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_i6avtyw0.EvidenceUploadTicket>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_iirmrwnf.RoomState> confirmEvidenceUpload(
+    _ist.TestSessionBuilder sessionBuilder,
+    int requestId,
+    String path,
+    String fileName,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'quorum',
+            method: 'confirmEvidenceUpload',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'quorum',
+          methodName: 'confirmEvidenceUpload',
+          parameters: _ist.testObjectToJson({
+            'requestId': requestId,
+            'path': path,
+            'fileName': fileName,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_iirmrwnf.RoomState>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<String> getEvidenceDownload(
+    _ist.TestSessionBuilder sessionBuilder,
+    int requestId,
+  ) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'quorum',
+            method: 'getEvidenceDownload',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'quorum',
+          methodName: 'getEvidenceDownload',
+          parameters: _ist.testObjectToJson({'requestId': requestId}),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<String>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();

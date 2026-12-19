@@ -1,0 +1,5 @@
+# Upload ticket for attaching an evidence file to a request.
+class: EvidenceUploadTicket
+fields:
+  uploadDescription: String
+  path: String

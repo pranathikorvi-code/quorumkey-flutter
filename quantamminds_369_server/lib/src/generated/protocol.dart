@@ -30,6 +30,7 @@ import 'quorum/approval_status.dart' as _iq2dtaek;
 import 'quorum/approver_status.dart' as _if48vva5;
 import 'quorum/audit_entry.dart' as _in6yzbql;
 import 'quorum/created_request.dart' as _iwo05tpr;
+import 'quorum/evidence_upload_ticket.dart' as _irzy3j3h;
 import 'quorum/quorum_exception.dart' as _iny87pv8;
 import 'quorum/request_approver.dart' as _imuoz6lb;
 import 'quorum/request_summary.dart' as _i20jhxuo;
@@ -43,6 +44,7 @@ export 'quorum/approval_status.dart';
 export 'quorum/approver_status.dart';
 export 'quorum/audit_entry.dart';
 export 'quorum/created_request.dart';
+export 'quorum/evidence_upload_ticket.dart';
 export 'quorum/quorum_exception.dart';
 export 'quorum/request_approver.dart';
 export 'quorum/request_summary.dart';
@@ -70,6 +72,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_if48vva5.ApproverStatus>,
           _is.getType<_in6yzbql.AuditEntry>,
           _is.getType<_iwo05tpr.CreatedRequest>,
+          _is.getType<_irzy3j3h.EvidenceUploadTicket>,
           _is.getType<_iny87pv8.QuorumException>,
           _is.getType<_imuoz6lb.RequestApprover>,
           _is.getType<_i20jhxuo.RequestSummary>,
@@ -83,6 +86,7 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_if48vva5.ApproverStatus?>,
           _is.getType<_in6yzbql.AuditEntry?>,
           _is.getType<_iwo05tpr.CreatedRequest?>,
+          _is.getType<_irzy3j3h.EvidenceUploadTicket?>,
           _is.getType<_iny87pv8.QuorumException?>,
           _is.getType<_imuoz6lb.RequestApprover?>,
           _is.getType<_i20jhxuo.RequestSummary?>,
@@ -107,6 +111,7 @@ class Protocol extends _is.DatabaseSerializationManager
           'ApproverStatus',
           'AuditEntry',
           'CreatedRequest',
+          'EvidenceUploadTicket',
           'QuorumException',
           'RequestApprover',
           'RequestSummary',
@@ -279,6 +284,18 @@ class Protocol extends _is.DatabaseSerializationManager
           columnType: _isp.ColumnType.timestampWithoutTimeZone,
           isNullable: true,
           dartType: 'DateTime?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'evidencePath',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
+        ),
+        _isp.ColumnDefinition(
+          name: 'evidenceName',
+          columnType: _isp.ColumnType.text,
+          isNullable: true,
+          dartType: 'String?',
         ),
         _isp.ColumnDefinition(
           name: 'createdAt',
@@ -530,6 +547,9 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _iwo05tpr.CreatedRequest) {
       return _iwo05tpr.CreatedRequest.fromJson(data) as T;
     }
+    if (t == _irzy3j3h.EvidenceUploadTicket) {
+      return _irzy3j3h.EvidenceUploadTicket.fromJson(data) as T;
+    }
     if (t == _iny87pv8.QuorumException) {
       return _iny87pv8.QuorumException.fromJson(data) as T;
     }
@@ -571,6 +591,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (t == _is.getType<_iwo05tpr.CreatedRequest?>()) {
       return (data != null ? _iwo05tpr.CreatedRequest.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_irzy3j3h.EvidenceUploadTicket?>()) {
+      return (data != null
+              ? _irzy3j3h.EvidenceUploadTicket.fromJson(data)
+              : null)
           as T;
     }
     if (t == _is.getType<_iny87pv8.QuorumException?>()) {
@@ -640,6 +666,7 @@ class Protocol extends _is.DatabaseSerializationManager
       _if48vva5.ApproverStatus => 'ApproverStatus',
       _in6yzbql.AuditEntry => 'AuditEntry',
       _iwo05tpr.CreatedRequest => 'CreatedRequest',
+      _irzy3j3h.EvidenceUploadTicket => 'EvidenceUploadTicket',
       _iny87pv8.QuorumException => 'QuorumException',
       _imuoz6lb.RequestApprover => 'RequestApprover',
       _i20jhxuo.RequestSummary => 'RequestSummary',
@@ -677,6 +704,8 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'AuditEntry';
       case _iwo05tpr.CreatedRequest():
         return 'CreatedRequest';
+      case _irzy3j3h.EvidenceUploadTicket():
+        return 'EvidenceUploadTicket';
       case _iny87pv8.QuorumException():
         return 'QuorumException';
       case _imuoz6lb.RequestApprover():
@@ -735,6 +764,9 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'CreatedRequest') {
       return deserialize<_iwo05tpr.CreatedRequest>(data['data']);
+    }
+    if (dataClassName == 'EvidenceUploadTicket') {
+      return deserialize<_irzy3j3h.EvidenceUploadTicket>(data['data']);
     }
     if (dataClassName == 'QuorumException') {
       return deserialize<_iny87pv8.QuorumException>(data['data']);

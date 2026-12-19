@@ -38,6 +38,7 @@ abstract class RoomState
     this.motionNonce,
     this.motionDeadline,
     required this.canSubmitMotion,
+    this.evidenceName,
     required this.approvers,
   });
 
@@ -60,6 +61,7 @@ abstract class RoomState
     String? motionNonce,
     DateTime? motionDeadline,
     required bool canSubmitMotion,
+    String? evidenceName,
     required List<_ilbkj8bw.ApproverStatus> approvers,
   }) = _RoomStateImpl;
 
@@ -101,6 +103,7 @@ abstract class RoomState
       canSubmitMotion: _isc.BoolJsonExtension.fromJson(
         jsonSerialization['canSubmitMotion'],
       ),
+      evidenceName: jsonSerialization['evidenceName'] as String?,
       approvers: _icvf5xpj.Protocol()
           .deserialize<List<_ilbkj8bw.ApproverStatus>>(
             jsonSerialization['approvers'],
@@ -144,6 +147,8 @@ abstract class RoomState
 
   bool canSubmitMotion;
 
+  String? evidenceName;
+
   List<_ilbkj8bw.ApproverStatus> approvers;
 
   /// Returns a shallow copy of this [RoomState]
@@ -168,6 +173,7 @@ abstract class RoomState
     String? motionNonce,
     DateTime? motionDeadline = const _isc.$UndefinedDateTime(),
     bool? canSubmitMotion,
+    String? evidenceName,
     List<_ilbkj8bw.ApproverStatus>? approvers,
   });
   @override
@@ -192,6 +198,7 @@ abstract class RoomState
       if (motionNonce != null) 'motionNonce': motionNonce,
       if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
       'canSubmitMotion': canSubmitMotion,
+      if (evidenceName != null) 'evidenceName': evidenceName,
       'approvers': approvers.toJson(valueToJson: (v) => v.toJson()),
     };
   }
@@ -218,6 +225,7 @@ abstract class RoomState
       if (motionNonce != null) 'motionNonce': motionNonce,
       if (motionDeadline != null) 'motionDeadline': motionDeadline?.toJson(),
       'canSubmitMotion': canSubmitMotion,
+      if (evidenceName != null) 'evidenceName': evidenceName,
       'approvers': approvers.toJson(valueToJson: (v) => v.toJsonForProtocol()),
     };
   }
@@ -250,6 +258,7 @@ class _RoomStateImpl extends RoomState {
     String? motionNonce,
     DateTime? motionDeadline,
     required bool canSubmitMotion,
+    String? evidenceName,
     required List<_ilbkj8bw.ApproverStatus> approvers,
   }) : super._(
          requestId: requestId,
@@ -270,6 +279,7 @@ class _RoomStateImpl extends RoomState {
          motionNonce: motionNonce,
          motionDeadline: motionDeadline,
          canSubmitMotion: canSubmitMotion,
+         evidenceName: evidenceName,
          approvers: approvers,
        );
 
@@ -296,6 +306,7 @@ class _RoomStateImpl extends RoomState {
     Object? motionNonce = _Undefined,
     DateTime? motionDeadline = const _isc.$UndefinedDateTime(),
     bool? canSubmitMotion,
+    Object? evidenceName = _Undefined,
     List<_ilbkj8bw.ApproverStatus>? approvers,
   }) {
     return RoomState(
@@ -325,6 +336,7 @@ class _RoomStateImpl extends RoomState {
           ? this.motionDeadline
           : motionDeadline,
       canSubmitMotion: canSubmitMotion ?? this.canSubmitMotion,
+      evidenceName: evidenceName is String? ? evidenceName : this.evidenceName,
       approvers:
           approvers ?? this.approvers.map((e0) => e0.copyWith()).toList(),
     );

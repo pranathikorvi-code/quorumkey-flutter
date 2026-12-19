@@ -26,6 +26,9 @@ quorum:
   - submitMotion:
   - rejectRequest:
   - archiveRequest:
+  - getEvidenceUploadDescription:
+  - confirmEvidenceUpload:
+  - getEvidenceDownload:
   - deleteMyAccount:
   - listAudit:
 seed:

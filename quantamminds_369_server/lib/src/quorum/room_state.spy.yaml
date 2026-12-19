@@ -19,4 +19,5 @@ fields:
   motionNonce: String?
   motionDeadline: DateTime?
   canSubmitMotion: bool
+  evidenceName: String?
   approvers: List<ApproverStatus>

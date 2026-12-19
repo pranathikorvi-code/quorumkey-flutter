@@ -20,6 +20,8 @@ import 'package:quantamminds_369_client/src/protocol/quorum/audit_entry.dart'
     as _i5tgntze;
 import 'package:quantamminds_369_client/src/protocol/quorum/created_request.dart'
     as _iulwn1w4;
+import 'package:quantamminds_369_client/src/protocol/quorum/evidence_upload_ticket.dart'
+    as _i0qry6ej;
 import 'package:quantamminds_369_client/src/protocol/quorum/request_summary.dart'
     as _ikuwpkgi;
 import 'package:quantamminds_369_client/src/protocol/quorum/room_state.dart'
@@ -491,6 +493,44 @@ class EndpointQuorum extends _isc.EndpointRef {
       caller.callServerEndpoint<_iikwm2u9.RoomState>(
         'quorum',
         'archiveRequest',
+        {'requestId': requestId},
+      );
+
+  /// Admin: get an upload ticket for an evidence file on a pending request.
+  /// The file type is checked before the upload is allowed.
+  _ida.Future<_i0qry6ej.EvidenceUploadTicket> getEvidenceUploadDescription(
+    int requestId,
+    String fileName,
+  ) => caller.callServerEndpoint<_i0qry6ej.EvidenceUploadTicket>(
+    'quorum',
+    'getEvidenceUploadDescription',
+    {
+      'requestId': requestId,
+      'fileName': fileName,
+    },
+  );
+
+  /// Admin: confirm an evidence upload and attach it to the request.
+  _ida.Future<_iikwm2u9.RoomState> confirmEvidenceUpload(
+    int requestId,
+    String path,
+    String fileName,
+  ) => caller.callServerEndpoint<_iikwm2u9.RoomState>(
+    'quorum',
+    'confirmEvidenceUpload',
+    {
+      'requestId': requestId,
+      'path': path,
+      'fileName': fileName,
+    },
+  );
+
+  /// Download URL for a request's evidence file. Allowed for the requestor,
+  /// seated approvers, and auditors — nobody else.
+  _ida.Future<String> getEvidenceDownload(int requestId) =>
+      caller.callServerEndpoint<String>(
+        'quorum',
+        'getEvidenceDownload',
         {'requestId': requestId},
       );
 

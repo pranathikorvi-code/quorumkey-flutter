@@ -596,6 +596,81 @@ class Endpoints extends _is.EndpointDispatch {
                     params['requestId'],
                   ),
         ),
+        'getEvidenceUploadDescription': _is.MethodConnector(
+          name: 'getEvidenceUploadDescription',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'fileName': _is.ParameterDescription(
+              name: 'fileName',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .getEvidenceUploadDescription(
+                    session,
+                    params['requestId'],
+                    params['fileName'],
+                  ),
+        ),
+        'confirmEvidenceUpload': _is.MethodConnector(
+          name: 'confirmEvidenceUpload',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+            'path': _is.ParameterDescription(
+              name: 'path',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+            'fileName': _is.ParameterDescription(
+              name: 'fileName',
+              type: _is.getType<String>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .confirmEvidenceUpload(
+                    session,
+                    params['requestId'],
+                    params['path'],
+                    params['fileName'],
+                  ),
+        ),
+        'getEvidenceDownload': _is.MethodConnector(
+          name: 'getEvidenceDownload',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .getEvidenceDownload(
+                    session,
+                    params['requestId'],
+                  ),
+        ),
         'deleteMyAccount': _is.MethodConnector(
           name: 'deleteMyAccount',
           params: {},
