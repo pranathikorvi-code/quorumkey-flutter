@@ -165,11 +165,6 @@ class _HomeScreenState extends State<HomeScreen> {
         bankGroup: group,
         targetEnvironment: _environment.text.trim(),
       );
-      _title.clear();
-      _description.clear();
-      _changesSummary.clear();
-      _productName.clear();
-      setState(() => _bankGroup = null);
       if (_evidenceBytes != null) {
         try {
           await _uploadEvidence(created.requestId);
@@ -269,30 +264,101 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  /// Demo helper: fills the create-request form with realistic predefined
-  /// banking data. Never submits — the user reviews and presses
-  /// "Create request" themselves so the normal room-code flow runs.
-  void _loadDemoData() {
-    setState(() {
-      _title.text = 'Increase UPI Daily Transaction Limit';
-      _productName.text = 'Core Banking Switch v4.2';
-      _description.text =
+  int _demoIndex = 0;
+
+  /// Demo presets cycled by "Load demo data" — each click fills the form
+  /// with the next scenario, looping back to the first after the last.
+  static const _demoPresets = [
+    (
+      title: 'Increase UPI Daily Transaction Limit',
+      product: 'Core Banking Switch v4.2',
+      group: BankGroup.retail,
+      description:
           'Raise the daily UPI transaction cap for retail customers '
-          'following the revised NPCI circular and Q3 volume targets.';
-      _changesSummary.text =
+          'following the revised NPCI circular and Q3 volume targets.',
+      changes:
           'max_daily_limit: 100000 -> 200000\n'
           'per_txn_cap: 100000 -> 200000\n'
-          'risk_scoring_threshold: 0.82 -> 0.78';
-      _environment.text = 'production';
-      _bankGroup = BankGroup.retail;
+          'risk_scoring_threshold: 0.82 -> 0.78',
+      environment: 'production',
+    ),
+    (
+      title: 'Extend NEFT/RTGS Batch Timeout Window',
+      product: 'Treasury Settlement Engine',
+      group: BankGroup.treasury,
+      description:
+          'Widen the settlement batch timeout during the RBI-mandated '
+          'evening maintenance window to prevent premature batch aborts.',
+      changes:
+          'batch_timeout_seconds: 300 -> 600\n'
+          'retry_attempts: 2 -> 3\n'
+          'maintenance_window: 22:00-23:30 IST',
+      environment: 'production',
+    ),
+    (
+      title: 'Tighten Card Fraud Velocity Rule',
+      product: 'CardSwitch Risk Engine',
+      group: BankGroup.risk,
+      description:
+          'Lower the per-card velocity threshold after a spike in '
+          'cross-border e-commerce fraud attempts this week.',
+      changes:
+          'velocity_txn_per_hour: 12 -> 6\n'
+          'cross_border_decline_mode: soft -> hard\n'
+          'rule_id: FRAUD-VEL-042',
+      environment: 'staging',
+    ),
+    (
+      title: 'Rotate Core Banking TLS Certificate',
+      product: 'CoreLedger API Gateway',
+      group: BankGroup.itSecurity,
+      description:
+          'Replace the expiring wildcard TLS certificate on the core '
+          'banking API gateway ahead of its 30-day expiry deadline.',
+      changes:
+          'tls_cert_cn: *.quorumkey.bank\n'
+          'cert_expiry: 2026-11-30 -> 2027-11-30\n'
+          'cipher_suite: TLS_AES_256_GCM_SHA384',
+      environment: 'production',
+    ),
+    (
+      title: 'Adjust Public API Rate Limits',
+      product: 'Open Banking Partner API',
+      group: BankGroup.corporate,
+      description:
+          'Raise partner API rate limits for corporate clients ahead of '
+          'the new payroll-integration onboarding wave.',
+      changes:
+          'requests_per_second: 50 -> 120\n'
+          'burst_capacity: 200 -> 400\n'
+          'quota_tier: partner_gold',
+      environment: 'staging',
+    ),
+  ];
+
+  /// Demo helper: fills the create-request form with realistic predefined
+  /// banking data, cycling through a different scenario on every click.
+  /// Never submits — the user reviews and presses "Create request"
+  /// themselves so the normal room-code flow runs.
+  void _loadDemoData() {
+    final preset = _demoPresets[_demoIndex % _demoPresets.length];
+    final position = _demoIndex % _demoPresets.length + 1;
+    _demoIndex++;
+    setState(() {
+      _title.text = preset.title;
+      _productName.text = preset.product;
+      _description.text = preset.description;
+      _changesSummary.text = preset.changes;
+      _environment.text = preset.environment;
+      _bankGroup = preset.group;
       _createError = null;
       _created = null;
     });
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
+      SnackBar(
         content: Text(
-          'Demo data loaded into the form — review it and press '
-          '"Create request".',
+          'Demo scenario $position of ${_demoPresets.length} loaded — '
+          'press "Create request" when ready.',
         ),
       ),
     );
