@@ -189,6 +189,77 @@ void main() {
         }
       });
 
+      test('then approver cannot create a request', () async {
+        await expectLater(
+          endpoints.quorum.createRequest(
+            asUser('approverA'),
+            title: 't',
+            description: 'd',
+            targetEnvironment: 'production',
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+      });
+
+      test('then auditor cannot sign or submit the motion signal', () async {
+        await expectLater(
+          endpoints.quorum.signRequest(
+            asUser('auditor'),
+            requestId: created.requestId,
+            keyId: 1,
+            signature: 'AAAA',
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+        await expectLater(
+          endpoints.quorum.submitMotion(
+            asUser('auditor'),
+            requestId: created.requestId,
+            nonce: 'X',
+            demoFallback: true,
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+      });
+
+      test('then getMe returns only the caller\'s own profile', () async {
+        final me = await endpoints.quorum.getMe(asUser('approverB'));
+        expect(me?.displayName, 'Dev Okafor');
+        expect(me?.role.name, UserRole.approver.name);
+        expect(me?.email, 'approverB@quorumkey.test');
+      });
+
+      test(
+        'then one approver\'s keys and seat are untouched by another',
+        () async {
+          final algorithm = Ed25519();
+          final keyPair = await algorithm.newKeyPair();
+          final publicKey = await keyPair.extractPublicKey();
+          await endpoints.quorum.registerSigningKey(
+            asUser('approverA'),
+            base64Encode(publicKey.bytes),
+          );
+
+          final approverBId = UuidValue.fromString(userIds['approverB']!);
+          expect(
+            await SigningKey.db.find(
+              session,
+              where: (t) => t.authUserId.equals(approverBId),
+            ),
+            isEmpty,
+          );
+          final seatB = await RequestApprover.db.findFirstRow(
+            session,
+            where: (t) =>
+                t.requestId.equals(created.requestId) &
+                t.authUserId.equals(approverBId),
+          );
+          expect(seatB, isNotNull);
+          expect(seatB!.signature, isNull);
+          expect(seatB.motionConfirmedAt, isNull);
+        },
+      );
+
       test('then admin cannot sign a request', () async {
         await expectLater(
           endpoints.quorum.signRequest(
