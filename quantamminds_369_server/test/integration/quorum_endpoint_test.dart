@@ -1,0 +1,418 @@
+import 'dart:convert';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:quantamminds_369_server/src/generated/protocol.dart';
+import 'package:serverpod/serverpod.dart';
+import 'package:serverpod_auth_idp_server/core.dart';
+import 'package:test/test.dart';
+
+import 'test_tools/serverpod_test_tools.dart';
+
+void main() {
+  // withServerpod boots the server without run(), so auth services are not
+  // initialized. deleteMyAccount needs AuthServices.instance.authUsers.
+  AuthServices.set(
+    tokenManagerBuilders: [
+      ServerSideSessionsConfig(sessionKeyHashPepper: 'test-pepper'),
+    ],
+  );
+
+  withServerpod('Given Quorum endpoints', (sessionBuilder, endpoints) {
+    // Fixed auth user ids so seeded AppUser rows match the test sessions.
+    final userIds = {
+      'admin': '11111111-1111-4111-8111-111111111111',
+      'approverA': '22222222-2222-4222-8222-222222222222',
+      'approverB': '33333333-3333-4333-8333-333333333333',
+      'approverC': '44444444-4444-4444-8444-444444444444',
+      'lateApprover': '55555555-5555-4555-8555-555555555555',
+      'auditor': '66666666-6666-4666-8666-666666666666',
+    };
+
+    // userIdentifier must be the auth user's UUID — the endpoint resolves it
+    // through AuthenticationInfoAuthUserId.authUserId.
+    TestSessionBuilder asUser(String key) => sessionBuilder.copyWith(
+      authentication: AuthenticationOverride.authenticationInfo(
+        userIds[key]!,
+        {Scope('user')},
+        authId: userIds[key]!,
+      ),
+    );
+
+    final signedOut = sessionBuilder.copyWith(
+      authentication: AuthenticationOverride.unauthenticated(),
+    );
+
+    final session = sessionBuilder.build();
+
+    Future<AppUser> addUser(
+      String key,
+      String name,
+      UserRole role, {
+      UuidValue? authUserId,
+    }) {
+      return AppUser.db.insertRow(
+        session,
+        AppUser(
+          authUserId: authUserId ?? UuidValue.fromString(userIds[key]!),
+          email: '$key@quorumkey.test',
+          displayName: name,
+          role: role,
+        ),
+      );
+    }
+
+    group('when signed out', () {
+      test('then every endpoint refuses the call', () async {
+        await expectLater(
+          endpoints.quorum.getMe(signedOut),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.createRequest(
+            signedOut,
+            title: 't',
+            description: 'd',
+            targetEnvironment: 'production',
+          ),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.listActiveRequests(signedOut),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.joinRoom(signedOut, 'ABC123'),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.getRoom(signedOut, 1),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.registerSigningKey(signedOut, 'AAAA'),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.signRequest(
+            signedOut,
+            requestId: 1,
+            keyId: 1,
+            signature: 'AAAA',
+          ),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.submitMotion(
+            signedOut,
+            requestId: 1,
+            nonce: 'X',
+            demoFallback: true,
+          ),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.rejectRequest(signedOut, 1),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.listAudit(signedOut),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
+          endpoints.quorum.deleteMyAccount(signedOut),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+      });
+    });
+
+    group('when users have roles', () {
+      late CreatedRequest created;
+
+      setUp(() async {
+        await addUser('admin', 'Alex Admin', UserRole.admin);
+        await addUser('approverA', 'Mara Voss', UserRole.approver);
+        await addUser('approverB', 'Dev Okafor', UserRole.approver);
+        await addUser('approverC', 'Sana Lindqvist', UserRole.approver);
+        await addUser('auditor', 'Otto Auditor', UserRole.auditor);
+        created = await endpoints.quorum.createRequest(
+          asUser('admin'),
+          title: 'Production Configuration Change',
+          description: 'Rotate edge TLS certificates',
+          targetEnvironment: 'production',
+        );
+      });
+
+      test(
+        'then admin creates a request and all approvers get seats',
+        () async {
+          final room = await endpoints.quorum.getRoom(
+            asUser('approverA'),
+            created.requestId,
+          );
+          expect(room.quorumRequired, 3);
+          expect(room.signedCount, 0);
+          expect(room.canSign, isTrue);
+          expect(room.approvers, hasLength(3));
+        },
+      );
+
+      test('then auditor cannot create a request', () async {
+        await expectLater(
+          endpoints.quorum.createRequest(
+            asUser('auditor'),
+            title: 't',
+            description: 'd',
+            targetEnvironment: 'production',
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+      });
+
+      test('then approver cannot read the audit log', () async {
+        await expectLater(
+          endpoints.quorum.listAudit(asUser('approverA')),
+          throwsA(isA<QuorumException>()),
+        );
+      });
+
+      test('then admin and auditor can read the audit log', () async {
+        // setUp created one request, which wrote a request_created entry.
+        for (final key in ['admin', 'auditor']) {
+          final entries = await endpoints.quorum.listAudit(asUser(key));
+          expect(entries, hasLength(1));
+          expect(entries.single.action, 'request_created');
+          expect(entries.single.requestId, created.requestId);
+        }
+      });
+
+      test('then admin cannot sign a request', () async {
+        await expectLater(
+          endpoints.quorum.signRequest(
+            asUser('admin'),
+            requestId: created.requestId,
+            keyId: 1,
+            signature: 'AAAA',
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+      });
+
+      test('then admin cannot submit the motion signal', () async {
+        await expectLater(
+          endpoints.quorum.submitMotion(
+            asUser('admin'),
+            requestId: created.requestId,
+            nonce: 'X',
+            demoFallback: true,
+          ),
+          throwsA(isA<QuorumException>()),
+        );
+      });
+
+      test(
+        'then approver without a seat cannot sign or reject the request',
+        () async {
+          // This approver joins after the request was created, so no seat.
+          await addUser('lateApprover', 'Late Approver', UserRole.approver);
+          await expectLater(
+            endpoints.quorum.signRequest(
+              asUser('lateApprover'),
+              requestId: created.requestId,
+              keyId: 1,
+              signature: 'AAAA',
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+          await expectLater(
+            endpoints.quorum.rejectRequest(
+              asUser('lateApprover'),
+              created.requestId,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+        },
+      );
+
+      test(
+        'then an approver cannot use another user\'s signing key',
+        () async {
+          final algorithm = Ed25519();
+          final keyPairA = await algorithm.newKeyPair();
+          final publicA = await keyPairA.extractPublicKey();
+          final keyIdA = await endpoints.quorum.registerSigningKey(
+            asUser('approverA'),
+            base64Encode(publicA.bytes),
+          );
+
+          await expectLater(
+            endpoints.quorum.signRequest(
+              asUser('approverB'),
+              requestId: created.requestId,
+              keyId: keyIdA,
+              signature: 'AAAA',
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+        },
+      );
+
+      test(
+        'then a forged signature is rejected by the server',
+        () async {
+          final algorithm = Ed25519();
+          final keyPair = await algorithm.newKeyPair();
+          final publicKey = await keyPair.extractPublicKey();
+          final keyId = await endpoints.quorum.registerSigningKey(
+            asUser('approverA'),
+            base64Encode(publicKey.bytes),
+          );
+
+          await expectLater(
+            endpoints.quorum.signRequest(
+              asUser('approverA'),
+              requestId: created.requestId,
+              keyId: keyId,
+              signature: base64Encode(List.filled(64, 7)),
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+        },
+      );
+
+      test(
+        'then signatures alone do not approve — the coordinated signal is required',
+        () async {
+          final algorithm = Ed25519();
+          for (final key in ['approverA', 'approverB', 'approverC']) {
+            final keyPair = await algorithm.newKeyPair();
+            final publicKey = await keyPair.extractPublicKey();
+            final keyId = await endpoints.quorum.registerSigningKey(
+              asUser(key),
+              base64Encode(publicKey.bytes),
+            );
+            final payload =
+                'QuorumKey/approval/v1\n'
+                'requestId=${created.requestId}\n'
+                'requestHash=${created.requestHash}';
+            final signature = await algorithm.sign(
+              utf8.encode(payload),
+              keyPair: keyPair,
+            );
+            await endpoints.quorum.signRequest(
+              asUser(key),
+              requestId: created.requestId,
+              keyId: keyId,
+              signature: base64Encode(signature.bytes),
+            );
+          }
+
+          final room = await endpoints.quorum.getRoom(
+            asUser('approverA'),
+            created.requestId,
+          );
+          expect(room.status.name, ApprovalStatus.pending.name);
+          expect(room.signedCount, 3);
+          expect(room.motionNonce, isNotNull);
+          expect(room.canSubmitMotion, isTrue);
+
+          // Wrong nonce is refused.
+          await expectLater(
+            endpoints.quorum.submitMotion(
+              asUser('approverA'),
+              requestId: created.requestId,
+              nonce: 'WRONGNONCE',
+              demoFallback: true,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+
+          // Each approver confirms the signal; the last one approves.
+          for (final key in ['approverA', 'approverB', 'approverC']) {
+            final state = await endpoints.quorum.getRoom(
+              asUser(key),
+              created.requestId,
+            );
+            final result = await endpoints.quorum.submitMotion(
+              asUser(key),
+              requestId: created.requestId,
+              nonce: state.motionNonce!,
+              demoFallback: true,
+            );
+            if (key == 'approverC') {
+              expect(result.status.name, ApprovalStatus.approved.name);
+            } else {
+              expect(result.status.name, ApprovalStatus.pending.name);
+            }
+          }
+        },
+      );
+
+      test(
+        'then deleting an account removes the user, keys, and seats',
+        () async {
+          // deleteMyAccount removes the real auth user too, so create one.
+          final authUser = await AuthServices.instance.authUsers.create(
+            session,
+          );
+          final key = 'deletable';
+          userIds[key] = authUser.id.uuid;
+          await addUser(
+            key,
+            'Deletable User',
+            UserRole.approver,
+            authUserId: authUser.id,
+          );
+          // A request created now seats the deletable approver; deleting the
+          // account must cancel it and remove the seat.
+          final request = await endpoints.quorum.createRequest(
+            asUser('admin'),
+            title: 'Pending request',
+            description: 'd',
+            targetEnvironment: 'production',
+          );
+          await endpoints.quorum.registerSigningKey(
+            asUser(key),
+            base64Encode(List.filled(32, 1)),
+          );
+
+          await endpoints.quorum.deleteMyAccount(asUser(key));
+
+          expect(
+            await AppUser.db.findFirstRow(
+              session,
+              where: (t) => t.authUserId.equals(authUser.id),
+            ),
+            isNull,
+          );
+          final cancelled = await ApprovalRequest.db.findById(
+            session,
+            request.requestId,
+          );
+          expect(cancelled?.status, ApprovalStatus.cancelled);
+          expect(
+            await SigningKey.db.find(
+              session,
+              where: (t) => t.authUserId.equals(authUser.id),
+            ),
+            isEmpty,
+          );
+          expect(
+            await RequestApprover.db.find(
+              session,
+              where: (t) => t.authUserId.equals(authUser.id),
+            ),
+            isEmpty,
+          );
+          // The auth user itself is gone as well.
+          await expectLater(
+            AuthServices.instance.authUsers.get(
+              session,
+              authUserId: authUser.id,
+            ),
+            throwsA(isA<AuthUserNotFoundException>()),
+          );
+        },
+      );
+    });
+  });
+}
