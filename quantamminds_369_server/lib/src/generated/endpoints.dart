@@ -12,6 +12,8 @@
 // ignore_for_file: no_leading_underscores_for_library_prefixes
 import 'package:quantamminds_369_server/src/generated/quorum/bank_group.dart'
     as _ivmnz96a;
+import 'package:quantamminds_369_server/src/generated/quorum/security_probe_kind.dart'
+    as _iesvowlk;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -690,6 +692,31 @@ class Endpoints extends _is.EndpointDispatch {
                 Map<String, dynamic> params,
               ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
                   .verifyAuditChain(session),
+        ),
+        'runSecurityProbe': _is.MethodConnector(
+          name: 'runSecurityProbe',
+          params: {
+            'kind': _is.ParameterDescription(
+              name: 'kind',
+              type: _is.getType<_iesvowlk.SecurityProbeKind>(),
+              nullable: false,
+            ),
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int?>(),
+              nullable: true,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .runSecurityProbe(
+                    session,
+                    kind: params['kind'],
+                    requestId: params['requestId'],
+                  ),
         ),
         'deleteMyAccount': _is.MethodConnector(
           name: 'deleteMyAccount',

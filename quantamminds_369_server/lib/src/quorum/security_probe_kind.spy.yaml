@@ -1,0 +1,5 @@
+# Which fail-closed security probe to run from the Backend & Security view.
+enum: SecurityProbeKind
+values:
+  - expiredCode
+  - roleBlock

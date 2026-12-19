@@ -38,6 +38,8 @@ import 'quorum/quorum_exception.dart' as _iny87pv8;
 import 'quorum/request_approver.dart' as _imuoz6lb;
 import 'quorum/request_summary.dart' as _i20jhxuo;
 import 'quorum/room_state.dart' as _iicgsr6s;
+import 'quorum/security_probe_kind.dart' as _iewv5d62;
+import 'quorum/security_probe_result.dart' as _izqw2kaz;
 import 'quorum/signing_key.dart' as _ikvqt3ro;
 import 'quorum/user_role.dart' as _i9tjr2ai;
 export 'quorum/app_user.dart';
@@ -56,6 +58,8 @@ export 'quorum/quorum_exception.dart';
 export 'quorum/request_approver.dart';
 export 'quorum/request_summary.dart';
 export 'quorum/room_state.dart';
+export 'quorum/security_probe_kind.dart';
+export 'quorum/security_probe_result.dart';
 export 'quorum/signing_key.dart';
 export 'quorum/user_role.dart';
 export 'client.dart';
@@ -89,6 +93,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_imuoz6lb.RequestApprover>,
           _isc.getType<_i20jhxuo.RequestSummary>,
           _isc.getType<_iicgsr6s.RoomState>,
+          _isc.getType<_iewv5d62.SecurityProbeKind>,
+          _isc.getType<_izqw2kaz.SecurityProbeResult>,
           _isc.getType<_ikvqt3ro.SigningKey>,
           _isc.getType<_i9tjr2ai.UserRole>,
           _isc.getType<_iwx9kx8t.AppUser?>,
@@ -107,6 +113,8 @@ class Protocol extends _isc.SerializationManager
           _isc.getType<_imuoz6lb.RequestApprover?>,
           _isc.getType<_i20jhxuo.RequestSummary?>,
           _isc.getType<_iicgsr6s.RoomState?>,
+          _isc.getType<_iewv5d62.SecurityProbeKind?>,
+          _isc.getType<_izqw2kaz.SecurityProbeResult?>,
           _isc.getType<_ikvqt3ro.SigningKey?>,
           _isc.getType<_i9tjr2ai.UserRole?>,
           _isc.getType<List<_if48vva5.ApproverStatus>>,
@@ -135,6 +143,8 @@ class Protocol extends _isc.SerializationManager
           'RequestApprover',
           'RequestSummary',
           'RoomState',
+          'SecurityProbeKind',
+          'SecurityProbeResult',
           'SigningKey',
           'UserRole',
         ],
@@ -212,6 +222,12 @@ class Protocol extends _isc.SerializationManager
     if (t == _iicgsr6s.RoomState) {
       return _iicgsr6s.RoomState.fromJson(data) as T;
     }
+    if (t == _iewv5d62.SecurityProbeKind) {
+      return _iewv5d62.SecurityProbeKind.fromJson(data) as T;
+    }
+    if (t == _izqw2kaz.SecurityProbeResult) {
+      return _izqw2kaz.SecurityProbeResult.fromJson(data) as T;
+    }
     if (t == _ikvqt3ro.SigningKey) {
       return _ikvqt3ro.SigningKey.fromJson(data) as T;
     }
@@ -278,6 +294,16 @@ class Protocol extends _isc.SerializationManager
     if (t == _isc.getType<_iicgsr6s.RoomState?>()) {
       return (data != null ? _iicgsr6s.RoomState.fromJson(data) : null) as T;
     }
+    if (t == _isc.getType<_iewv5d62.SecurityProbeKind?>()) {
+      return (data != null ? _iewv5d62.SecurityProbeKind.fromJson(data) : null)
+          as T;
+    }
+    if (t == _isc.getType<_izqw2kaz.SecurityProbeResult?>()) {
+      return (data != null
+              ? _izqw2kaz.SecurityProbeResult.fromJson(data)
+              : null)
+          as T;
+    }
     if (t == _isc.getType<_ikvqt3ro.SigningKey?>()) {
       return (data != null ? _ikvqt3ro.SigningKey.fromJson(data) : null) as T;
     }
@@ -339,6 +365,8 @@ class Protocol extends _isc.SerializationManager
       _imuoz6lb.RequestApprover => 'RequestApprover',
       _i20jhxuo.RequestSummary => 'RequestSummary',
       _iicgsr6s.RoomState => 'RoomState',
+      _iewv5d62.SecurityProbeKind => 'SecurityProbeKind',
+      _izqw2kaz.SecurityProbeResult => 'SecurityProbeResult',
       _ikvqt3ro.SigningKey => 'SigningKey',
       _i9tjr2ai.UserRole => 'UserRole',
       _ => null,
@@ -390,6 +418,10 @@ class Protocol extends _isc.SerializationManager
         return 'RequestSummary';
       case _iicgsr6s.RoomState():
         return 'RoomState';
+      case _iewv5d62.SecurityProbeKind():
+        return 'SecurityProbeKind';
+      case _izqw2kaz.SecurityProbeResult():
+        return 'SecurityProbeResult';
       case _ikvqt3ro.SigningKey():
         return 'SigningKey';
       case _i9tjr2ai.UserRole():
@@ -463,6 +495,12 @@ class Protocol extends _isc.SerializationManager
     }
     if (dataClassName == 'RoomState') {
       return deserialize<_iicgsr6s.RoomState>(data['data']);
+    }
+    if (dataClassName == 'SecurityProbeKind') {
+      return deserialize<_iewv5d62.SecurityProbeKind>(data['data']);
+    }
+    if (dataClassName == 'SecurityProbeResult') {
+      return deserialize<_izqw2kaz.SecurityProbeResult>(data['data']);
     }
     if (dataClassName == 'SigningKey') {
       return deserialize<_ikvqt3ro.SigningKey>(data['data']);

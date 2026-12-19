@@ -154,6 +154,13 @@ void main() {
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
         await expectLater(
+          endpoints.quorum.runSecurityProbe(
+            signedOut,
+            kind: SecurityProbeKind.expiredCode,
+          ),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
           endpoints.quorum.deleteMyAccount(signedOut),
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
@@ -255,6 +262,46 @@ void main() {
           throwsA(isA<QuorumException>()),
         );
       });
+
+      test(
+        'then security probes are admin/auditor only and fail closed',
+        () async {
+          await expectLater(
+            endpoints.quorum.runSecurityProbe(
+              asUser('approverA'),
+              kind: SecurityProbeKind.expiredCode,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+          await expectLater(
+            endpoints.quorum.runSecurityProbe(
+              asUser('approverA'),
+              kind: SecurityProbeKind.roleBlock,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+
+          final expired = await endpoints.quorum.runSecurityProbe(
+            asUser('admin'),
+            kind: SecurityProbeKind.expiredCode,
+            requestId: created.requestId,
+          );
+          expect(expired.blocked, isTrue);
+          expect(expired.headline, contains('rejected'));
+
+          final role = await endpoints.quorum.runSecurityProbe(
+            asUser('admin'),
+            kind: SecurityProbeKind.roleBlock,
+          );
+          expect(role.blocked, isTrue);
+
+          final auditorRole = await endpoints.quorum.runSecurityProbe(
+            asUser('auditor'),
+            kind: SecurityProbeKind.roleBlock,
+          );
+          expect(auditorRole.blocked, isTrue);
+        },
+      );
 
       test('then admin and auditor can read the audit log', () async {
         // setUp created one request, which wrote a request_created entry.

@@ -4,6 +4,7 @@ import '../generated/protocol.dart';
 import '../services/approval_service.dart';
 import '../services/audit_service.dart';
 import '../services/evidence_service.dart';
+import '../services/security_probe_service.dart';
 import '../services/user_service.dart';
 
 /// QuorumKey approval endpoints. Each method is a thin wrapper: it builds
@@ -121,6 +122,13 @@ class QuorumEndpoint extends Endpoint {
   /// Admin/Auditor: recompute the audit hash chain.
   Future<AuditChainResult> verifyAuditChain(Session session) =>
       AuditService(session).verify();
+
+  /// Admin/Auditor: run a read-only fail-closed security probe.
+  Future<SecurityProbeResult> runSecurityProbe(
+    Session session, {
+    required SecurityProbeKind kind,
+    int? requestId,
+  }) => SecurityProbeService(session).run(kind, requestId: requestId);
 
   /// Delete the caller's account and all of their data in one step.
   Future<void> deleteMyAccount(Session session) =>

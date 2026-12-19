@@ -37,6 +37,13 @@ class RotatingCodeService {
     );
   }
 
+  /// The code that was valid during the previous 120-second window.
+  /// Read-only — used by the security probe to prove stale codes fail.
+  Future<String> previousWindowCode(ApprovalRequest request) async {
+    final state = await _state(request);
+    return _codeFor(state.codeSecret, _windowIndex(DateTime.now()) - 1);
+  }
+
   /// Strictly verify a user-supplied code against the current window only.
   /// Returns false for expired, future, or wrong codes (fail closed).
   Future<bool> verify(int requestId, String code) async {

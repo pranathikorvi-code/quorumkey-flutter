@@ -30,6 +30,10 @@ import 'package:quantamminds_369_client/src/protocol/quorum/request_summary.dart
     as _ikuwpkgi;
 import 'package:quantamminds_369_client/src/protocol/quorum/room_state.dart'
     as _iikwm2u9;
+import 'package:quantamminds_369_client/src/protocol/quorum/security_probe_kind.dart'
+    as _i48svg4j;
+import 'package:quantamminds_369_client/src/protocol/quorum/security_probe_result.dart'
+    as _i9tm47w1;
 import 'package:serverpod_auth_core_client/serverpod_auth_core_client.dart'
     as _iacc;
 import 'package:serverpod_auth_idp_client/serverpod_auth_idp_client.dart'
@@ -542,6 +546,19 @@ class EndpointQuorum extends _isc.EndpointRef {
         'verifyAuditChain',
         {},
       );
+
+  /// Admin/Auditor: run a read-only fail-closed security probe.
+  _ida.Future<_i9tm47w1.SecurityProbeResult> runSecurityProbe({
+    required _i48svg4j.SecurityProbeKind kind,
+    int? requestId,
+  }) => caller.callServerEndpoint<_i9tm47w1.SecurityProbeResult>(
+    'quorum',
+    'runSecurityProbe',
+    {
+      'kind': kind,
+      'requestId': requestId,
+    },
+  );
 
   /// Delete the caller's account and all of their data in one step.
   _ida.Future<void> deleteMyAccount() => caller.callServerEndpoint<void>(

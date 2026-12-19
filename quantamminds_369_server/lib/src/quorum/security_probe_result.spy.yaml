@@ -1,0 +1,7 @@
+# Result of a read-only security probe. Never mutates request state.
+class: SecurityProbeResult
+fields:
+  kind: SecurityProbeKind
+  blocked: bool
+  headline: String
+  detail: String

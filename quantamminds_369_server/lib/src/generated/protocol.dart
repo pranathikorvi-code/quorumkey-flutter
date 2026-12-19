@@ -40,6 +40,8 @@ import 'quorum/request_approver.dart' as _imuoz6lb;
 import 'quorum/request_summary.dart' as _i20jhxuo;
 import 'quorum/room_state.dart' as _iicgsr6s;
 import 'quorum/rotating_room_code.dart' as _i9e4qmnx;
+import 'quorum/security_probe_kind.dart' as _iewv5d62;
+import 'quorum/security_probe_result.dart' as _izqw2kaz;
 import 'quorum/signing_key.dart' as _ikvqt3ro;
 import 'quorum/user_role.dart' as _i9tjr2ai;
 export 'quorum/app_user.dart';
@@ -59,6 +61,8 @@ export 'quorum/request_approver.dart';
 export 'quorum/request_summary.dart';
 export 'quorum/room_state.dart';
 export 'quorum/rotating_room_code.dart';
+export 'quorum/security_probe_kind.dart';
+export 'quorum/security_probe_result.dart';
 export 'quorum/signing_key.dart';
 export 'quorum/user_role.dart';
 
@@ -92,6 +96,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i20jhxuo.RequestSummary>,
           _is.getType<_iicgsr6s.RoomState>,
           _is.getType<_i9e4qmnx.RotatingRoomCode>,
+          _is.getType<_iewv5d62.SecurityProbeKind>,
+          _is.getType<_izqw2kaz.SecurityProbeResult>,
           _is.getType<_ikvqt3ro.SigningKey>,
           _is.getType<_i9tjr2ai.UserRole>,
           _is.getType<_iwx9kx8t.AppUser?>,
@@ -111,6 +117,8 @@ class Protocol extends _is.DatabaseSerializationManager
           _is.getType<_i20jhxuo.RequestSummary?>,
           _is.getType<_iicgsr6s.RoomState?>,
           _is.getType<_i9e4qmnx.RotatingRoomCode?>,
+          _is.getType<_iewv5d62.SecurityProbeKind?>,
+          _is.getType<_izqw2kaz.SecurityProbeResult?>,
           _is.getType<_ikvqt3ro.SigningKey?>,
           _is.getType<_i9tjr2ai.UserRole?>,
           _is.getType<List<_if48vva5.ApproverStatus>>,
@@ -141,6 +149,8 @@ class Protocol extends _is.DatabaseSerializationManager
           'RequestSummary',
           'RoomState',
           'RotatingRoomCode',
+          'SecurityProbeKind',
+          'SecurityProbeResult',
           'SigningKey',
           'UserRole',
         ],
@@ -783,6 +793,12 @@ class Protocol extends _is.DatabaseSerializationManager
     if (t == _i9e4qmnx.RotatingRoomCode) {
       return _i9e4qmnx.RotatingRoomCode.fromJson(data) as T;
     }
+    if (t == _iewv5d62.SecurityProbeKind) {
+      return _iewv5d62.SecurityProbeKind.fromJson(data) as T;
+    }
+    if (t == _izqw2kaz.SecurityProbeResult) {
+      return _izqw2kaz.SecurityProbeResult.fromJson(data) as T;
+    }
     if (t == _ikvqt3ro.SigningKey) {
       return _ikvqt3ro.SigningKey.fromJson(data) as T;
     }
@@ -853,6 +869,16 @@ class Protocol extends _is.DatabaseSerializationManager
       return (data != null ? _i9e4qmnx.RotatingRoomCode.fromJson(data) : null)
           as T;
     }
+    if (t == _is.getType<_iewv5d62.SecurityProbeKind?>()) {
+      return (data != null ? _iewv5d62.SecurityProbeKind.fromJson(data) : null)
+          as T;
+    }
+    if (t == _is.getType<_izqw2kaz.SecurityProbeResult?>()) {
+      return (data != null
+              ? _izqw2kaz.SecurityProbeResult.fromJson(data)
+              : null)
+          as T;
+    }
     if (t == _is.getType<_ikvqt3ro.SigningKey?>()) {
       return (data != null ? _ikvqt3ro.SigningKey.fromJson(data) : null) as T;
     }
@@ -915,6 +941,8 @@ class Protocol extends _is.DatabaseSerializationManager
       _i20jhxuo.RequestSummary => 'RequestSummary',
       _iicgsr6s.RoomState => 'RoomState',
       _i9e4qmnx.RotatingRoomCode => 'RotatingRoomCode',
+      _iewv5d62.SecurityProbeKind => 'SecurityProbeKind',
+      _izqw2kaz.SecurityProbeResult => 'SecurityProbeResult',
       _ikvqt3ro.SigningKey => 'SigningKey',
       _i9tjr2ai.UserRole => 'UserRole',
       _ => null,
@@ -968,6 +996,10 @@ class Protocol extends _is.DatabaseSerializationManager
         return 'RoomState';
       case _i9e4qmnx.RotatingRoomCode():
         return 'RotatingRoomCode';
+      case _iewv5d62.SecurityProbeKind():
+        return 'SecurityProbeKind';
+      case _izqw2kaz.SecurityProbeResult():
+        return 'SecurityProbeResult';
       case _ikvqt3ro.SigningKey():
         return 'SigningKey';
       case _i9tjr2ai.UserRole():
@@ -1048,6 +1080,12 @@ class Protocol extends _is.DatabaseSerializationManager
     }
     if (dataClassName == 'RotatingRoomCode') {
       return deserialize<_i9e4qmnx.RotatingRoomCode>(data['data']);
+    }
+    if (dataClassName == 'SecurityProbeKind') {
+      return deserialize<_iewv5d62.SecurityProbeKind>(data['data']);
+    }
+    if (dataClassName == 'SecurityProbeResult') {
+      return deserialize<_izqw2kaz.SecurityProbeResult>(data['data']);
     }
     if (dataClassName == 'SigningKey') {
       return deserialize<_ikvqt3ro.SigningKey>(data['data']);

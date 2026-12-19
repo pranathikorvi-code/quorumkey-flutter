@@ -29,6 +29,7 @@ quorum:
   - getEvidenceDownload:
   - listAudit:
   - verifyAuditChain:
+  - runSecurityProbe:
   - deleteMyAccount:
 seed:
   - seedDemoAccounts:

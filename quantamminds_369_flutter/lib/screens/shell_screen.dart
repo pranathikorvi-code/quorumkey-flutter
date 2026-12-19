@@ -6,6 +6,7 @@ import 'package:quantamminds_369_client/quantamminds_369_client.dart';
 import '../theme.dart';
 import 'account_screen.dart';
 import 'audit_screen.dart';
+import 'backend_security_screen.dart';
 import 'home_screen.dart';
 
 /// Console shell (Layout B): sidebar navigation on wide screens, bottom
@@ -28,14 +29,20 @@ class _ShellScreenState extends State<ShellScreen> {
 
   List<_NavItem> get _items => [
     const _NavItem(icon: Icons.dashboard_outlined, label: 'Home'),
-    if (_canAudit)
+    if (_canAudit) ...[
       const _NavItem(icon: Icons.fact_check_outlined, label: 'Audit log'),
+      const _NavItem(icon: Icons.shield_outlined, label: 'Backend'),
+    ],
     const _NavItem(icon: Icons.person_outline, label: 'Account'),
   ];
 
   Widget _pageFor(int index) {
     final auditIndex = _canAudit ? 1 : -1;
+    final securityIndex = _canAudit ? 2 : -1;
     if (_canAudit && index == auditIndex) return const AuditScreen();
+    if (_canAudit && index == securityIndex) {
+      return const BackendSecurityScreen();
+    }
     if (index == _items.length - 1) {
       return AccountScreen(user: widget.user);
     }

@@ -31,6 +31,10 @@ import 'package:quantamminds_369_server/src/generated/quorum/request_summary.dar
     as _iejwqcij;
 import 'package:quantamminds_369_server/src/generated/quorum/room_state.dart'
     as _iirmrwnf;
+import 'package:quantamminds_369_server/src/generated/quorum/security_probe_kind.dart'
+    as _iesvowlk;
+import 'package:quantamminds_369_server/src/generated/quorum/security_probe_result.dart'
+    as _ieaoxzwj;
 import 'package:serverpod/serverpod.dart' as _is;
 import 'package:serverpod_auth_core_server/serverpod_auth_core_server.dart'
     as _iacs;
@@ -1157,6 +1161,41 @@ class _QuorumEndpoint {
                   _localCallContext.arguments,
                 )
                 as _ida.Future<_i6ugsdc5.AuditChainResult>);
+        return _localReturnValue;
+      } finally {
+        await _localUniqueSession.close();
+      }
+    });
+  }
+
+  _ida.Future<_ieaoxzwj.SecurityProbeResult> runSecurityProbe(
+    _ist.TestSessionBuilder sessionBuilder, {
+    required _iesvowlk.SecurityProbeKind kind,
+    int? requestId,
+  }) async {
+    return _ist.callAwaitableFunctionAndHandleExceptions(() async {
+      var _localUniqueSession =
+          (sessionBuilder as _ist.InternalTestSessionBuilder).internalBuild(
+            endpoint: 'quorum',
+            method: 'runSecurityProbe',
+          );
+      try {
+        var _localCallContext = await _endpointDispatch.getMethodCallContext(
+          createSessionCallback: (_) => _localUniqueSession,
+          endpointPath: 'quorum',
+          methodName: 'runSecurityProbe',
+          parameters: _ist.testObjectToJson({
+            'kind': kind,
+            'requestId': requestId,
+          }),
+          serializationManager: _serializationManager,
+        );
+        var _localReturnValue =
+            await (_localCallContext.method.call(
+                  _localUniqueSession,
+                  _localCallContext.arguments,
+                )
+                as _ida.Future<_ieaoxzwj.SecurityProbeResult>);
         return _localReturnValue;
       } finally {
         await _localUniqueSession.close();
