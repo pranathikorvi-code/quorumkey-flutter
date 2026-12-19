@@ -1,0 +1,11 @@
+# Summary of an approval request for list views.
+class: RequestSummary
+fields:
+  requestId: int
+  title: String
+  roomCode: String
+  status: ApprovalStatus
+  expiresAt: DateTime
+  requestedByName: String
+  quorumRequired: int
+  signedCount: int

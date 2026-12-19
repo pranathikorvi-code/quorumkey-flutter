@@ -1,0 +1,160 @@
+// Serverpod's Flutter packages still build on package:flutter/material.dart.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:quantamminds_369_client/quantamminds_369_client.dart';
+
+import '../client.dart';
+import '../theme.dart';
+
+/// Tamper-evident audit log. Server restricts this to admin and auditor roles.
+class AuditScreen extends StatefulWidget {
+  const AuditScreen({super.key});
+
+  @override
+  State<AuditScreen> createState() => _AuditScreenState();
+}
+
+class _AuditScreenState extends State<AuditScreen> {
+  List<AuditEntry>? _entries;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final entries = await client.quorum.listAudit();
+      if (mounted) {
+        setState(() {
+          _entries = entries;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(
+            'Audit log',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Hash-linked record of every approval event. Entries are permanent.',
+            style: TextStyle(color: Qk.textMuted, fontSize: 13),
+          ),
+          const SizedBox(height: 20),
+          if (_error != null)
+            Text(_error!, style: const TextStyle(color: Qk.red))
+          else if (_entries == null)
+            const Center(
+              child: Padding(
+                padding: EdgeInsets.all(40),
+                child: CircularProgressIndicator(),
+              ),
+            )
+          else if (_entries!.isEmpty)
+            const Card(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(
+                  child: Text(
+                    'No audit entries yet.',
+                    style: TextStyle(color: Qk.textMuted),
+                  ),
+                ),
+              ),
+            )
+          else
+            Card(
+              child: Column(
+                children: [
+                  for (var i = 0; i < _entries!.length; i++) ...[
+                    _AuditRow(entry: _entries![i]),
+                    if (i < _entries!.length - 1)
+                      const Divider(height: 1, indent: 16, endIndent: 16),
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AuditRow extends StatelessWidget {
+  final AuditEntry entry;
+  const _AuditRow({required this.entry});
+
+  @override
+  Widget build(BuildContext context) {
+    final (icon, color) = switch (entry.action) {
+      'request_created' => (Icons.add_circle_outline, Qk.blue),
+      'signature_added' => (Icons.draw, Qk.teal),
+      'quorum_reached' => (Icons.verified, Qk.emerald),
+      'request_rejected' => (Icons.cancel_outlined, Qk.red),
+      'request_expired' => (Icons.timer_off_outlined, Qk.amberBright),
+      _ => (Icons.circle_outlined, Qk.textMuted),
+    };
+    final time = entry.createdAt.toLocal();
+    final timeLabel =
+        '${time.year}-${time.month.toString().padLeft(2, '0')}-'
+        '${time.day.toString().padLeft(2, '0')} '
+        '${time.hour.toString().padLeft(2, '0')}:'
+        '${time.minute.toString().padLeft(2, '0')}:'
+        '${time.second.toString().padLeft(2, '0')}';
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, color: color, size: 18),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  entry.action,
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+                if (entry.details != null)
+                  Text(
+                    entry.details!,
+                    style: const TextStyle(
+                      color: Qk.textMuted,
+                      fontSize: 12,
+                    ),
+                  ),
+                const SizedBox(height: 4),
+                Text(
+                  'hash ${entry.hash.substring(0, 16)}… · prev ${entry.prevHash.substring(0, 12)}… · $timeLabel',
+                  style: const TextStyle(
+                    fontFamily: 'monospace',
+                    fontSize: 10,
+                    color: Qk.textFaint,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

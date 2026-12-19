@@ -1,0 +1,11 @@
+# A tamper-evident audit log entry, hash-linked to the previous entry.
+class: AuditEntry
+table: audit_entry
+fields:
+  requestId: int?
+  authUserId: UuidValue?
+  action: String
+  details: String?
+  prevHash: String
+  hash: String
+  createdAt: DateTime, default=now

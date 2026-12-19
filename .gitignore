@@ -1,0 +1,34 @@
+# Files and directories created by pub
+.dart_tool/
+.packages
+
+# Pubspec overrides
+pubspec_overrides.yaml
+
+# Agents
+.dart_skills/
+.agents/
+.claude/
+.gemini/
+.cursor/
+.vscode/mcp.json
+.codex/
+.mcp.json
+
+# Serverpod Cloud CLI
+.scloud/
+
+# Serverpod App Studio: this machine's preview address and screenshots
+.appstudio/preview.json
+.appstudio/screenshots/
+
+# Flutter / Dart build output
+build/
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+flutter_export_environment.json
+coverage/
+*.iml
+.idea/

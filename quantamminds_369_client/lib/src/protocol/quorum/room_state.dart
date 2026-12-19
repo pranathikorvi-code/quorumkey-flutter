@@ -1,0 +1,288 @@
+/* AUTOMATICALLY GENERATED CODE DO NOT MODIFY */
+/*   To generate run: "serverpod generate"    */
+
+// ignore_for_file: implementation_imports
+// ignore_for_file: library_private_types_in_public_api
+// ignore_for_file: non_constant_identifier_names
+// ignore_for_file: public_member_api_docs
+// ignore_for_file: type_literal_in_constant_pattern
+// ignore_for_file: use_super_parameters
+// ignore_for_file: invalid_use_of_internal_member
+
+// ignore_for_file: no_leading_underscores_for_library_prefixes
+import 'package:quantamminds_369_client/src/protocol/protocol.dart'
+    as _icvf5xpj;
+import 'package:serverpod_client/serverpod_client.dart' as _isc;
+import '../quorum/approval_status.dart' as _io2htw7j;
+import '../quorum/approver_status.dart' as _ilbkj8bw;
+import '../quorum/user_role.dart' as _iefjjvpi;
+
+abstract class RoomState
+    implements _isc.SerializableModel, _isc.ProtocolSerialization {
+  RoomState._({
+    required this.requestId,
+    required this.title,
+    required this.description,
+    required this.targetEnvironment,
+    required this.status,
+    required this.roomCode,
+    required this.requestHash,
+    required this.expiresAt,
+    required this.requestedByName,
+    required this.quorumRequired,
+    required this.signedCount,
+    this.currentUserId,
+    this.currentUserRole,
+    this.currentUserName,
+    required this.canSign,
+    required this.approvers,
+  });
+
+  factory RoomState({
+    required int requestId,
+    required String title,
+    required String description,
+    required String targetEnvironment,
+    required _io2htw7j.ApprovalStatus status,
+    required String roomCode,
+    required String requestHash,
+    required DateTime expiresAt,
+    required String requestedByName,
+    required int quorumRequired,
+    required int signedCount,
+    _isc.UuidValue? currentUserId,
+    _iefjjvpi.UserRole? currentUserRole,
+    String? currentUserName,
+    required bool canSign,
+    required List<_ilbkj8bw.ApproverStatus> approvers,
+  }) = _RoomStateImpl;
+
+  factory RoomState.fromJson(Map<String, dynamic> jsonSerialization) {
+    return RoomState(
+      requestId: jsonSerialization['requestId'] as int,
+      title: jsonSerialization['title'] as String,
+      description: jsonSerialization['description'] as String,
+      targetEnvironment: jsonSerialization['targetEnvironment'] as String,
+      status: _io2htw7j.ApprovalStatus.fromJson(
+        (jsonSerialization['status'] as String),
+      ),
+      roomCode: jsonSerialization['roomCode'] as String,
+      requestHash: jsonSerialization['requestHash'] as String,
+      expiresAt: _isc.DateTimeJsonExtension.fromJson(
+        jsonSerialization['expiresAt'],
+      ),
+      requestedByName: jsonSerialization['requestedByName'] as String,
+      quorumRequired: jsonSerialization['quorumRequired'] as int,
+      signedCount: jsonSerialization['signedCount'] as int,
+      currentUserId: jsonSerialization['currentUserId'] == null
+          ? null
+          : _isc.UuidValueJsonExtension.fromJson(
+              jsonSerialization['currentUserId'],
+            ),
+      currentUserRole: jsonSerialization['currentUserRole'] == null
+          ? null
+          : _iefjjvpi.UserRole.fromJson(
+              (jsonSerialization['currentUserRole'] as String),
+            ),
+      currentUserName: jsonSerialization['currentUserName'] as String?,
+      canSign: _isc.BoolJsonExtension.fromJson(jsonSerialization['canSign']),
+      approvers: _icvf5xpj.Protocol()
+          .deserialize<List<_ilbkj8bw.ApproverStatus>>(
+            jsonSerialization['approvers'],
+          ),
+    );
+  }
+
+  int requestId;
+
+  String title;
+
+  String description;
+
+  String targetEnvironment;
+
+  _io2htw7j.ApprovalStatus status;
+
+  String roomCode;
+
+  String requestHash;
+
+  DateTime expiresAt;
+
+  String requestedByName;
+
+  int quorumRequired;
+
+  int signedCount;
+
+  _isc.UuidValue? currentUserId;
+
+  _iefjjvpi.UserRole? currentUserRole;
+
+  String? currentUserName;
+
+  bool canSign;
+
+  List<_ilbkj8bw.ApproverStatus> approvers;
+
+  /// Returns a shallow copy of this [RoomState]
+  /// with some or all fields replaced by the given arguments.
+  @_isc.useResult
+  RoomState copyWith({
+    int? requestId,
+    String? title,
+    String? description,
+    String? targetEnvironment,
+    _io2htw7j.ApprovalStatus? status,
+    String? roomCode,
+    String? requestHash,
+    DateTime? expiresAt,
+    String? requestedByName,
+    int? quorumRequired,
+    int? signedCount,
+    _isc.UuidValue? currentUserId = const _isc.$UndefinedUuidValue(),
+    _iefjjvpi.UserRole? currentUserRole,
+    String? currentUserName,
+    bool? canSign,
+    List<_ilbkj8bw.ApproverStatus>? approvers,
+  });
+  @override
+  Map<String, dynamic> toJson() {
+    return {
+      '__className__': 'RoomState',
+      'requestId': requestId,
+      'title': title,
+      'description': description,
+      'targetEnvironment': targetEnvironment,
+      'status': status.toJson(),
+      'roomCode': roomCode,
+      'requestHash': requestHash,
+      'expiresAt': expiresAt.toJson(),
+      'requestedByName': requestedByName,
+      'quorumRequired': quorumRequired,
+      'signedCount': signedCount,
+      if (currentUserId != null) 'currentUserId': currentUserId?.toJson(),
+      if (currentUserRole != null) 'currentUserRole': currentUserRole?.toJson(),
+      if (currentUserName != null) 'currentUserName': currentUserName,
+      'canSign': canSign,
+      'approvers': approvers.toJson(valueToJson: (v) => v.toJson()),
+    };
+  }
+
+  @override
+  Map<String, dynamic> toJsonForProtocol() {
+    return {
+      '__className__': 'RoomState',
+      'requestId': requestId,
+      'title': title,
+      'description': description,
+      'targetEnvironment': targetEnvironment,
+      'status': status.toJson(),
+      'roomCode': roomCode,
+      'requestHash': requestHash,
+      'expiresAt': expiresAt.toJson(),
+      'requestedByName': requestedByName,
+      'quorumRequired': quorumRequired,
+      'signedCount': signedCount,
+      if (currentUserId != null) 'currentUserId': currentUserId?.toJson(),
+      if (currentUserRole != null) 'currentUserRole': currentUserRole?.toJson(),
+      if (currentUserName != null) 'currentUserName': currentUserName,
+      'canSign': canSign,
+      'approvers': approvers.toJson(valueToJson: (v) => v.toJsonForProtocol()),
+    };
+  }
+
+  @override
+  String toString() {
+    return _isc.SerializationManager.encode(this);
+  }
+}
+
+class _Undefined {}
+
+class _RoomStateImpl extends RoomState {
+  _RoomStateImpl({
+    required int requestId,
+    required String title,
+    required String description,
+    required String targetEnvironment,
+    required _io2htw7j.ApprovalStatus status,
+    required String roomCode,
+    required String requestHash,
+    required DateTime expiresAt,
+    required String requestedByName,
+    required int quorumRequired,
+    required int signedCount,
+    _isc.UuidValue? currentUserId,
+    _iefjjvpi.UserRole? currentUserRole,
+    String? currentUserName,
+    required bool canSign,
+    required List<_ilbkj8bw.ApproverStatus> approvers,
+  }) : super._(
+         requestId: requestId,
+         title: title,
+         description: description,
+         targetEnvironment: targetEnvironment,
+         status: status,
+         roomCode: roomCode,
+         requestHash: requestHash,
+         expiresAt: expiresAt,
+         requestedByName: requestedByName,
+         quorumRequired: quorumRequired,
+         signedCount: signedCount,
+         currentUserId: currentUserId,
+         currentUserRole: currentUserRole,
+         currentUserName: currentUserName,
+         canSign: canSign,
+         approvers: approvers,
+       );
+
+  /// Returns a shallow copy of this [RoomState]
+  /// with some or all fields replaced by the given arguments.
+  @_isc.useResult
+  @override
+  RoomState copyWith({
+    int? requestId,
+    String? title,
+    String? description,
+    String? targetEnvironment,
+    _io2htw7j.ApprovalStatus? status,
+    String? roomCode,
+    String? requestHash,
+    DateTime? expiresAt,
+    String? requestedByName,
+    int? quorumRequired,
+    int? signedCount,
+    _isc.UuidValue? currentUserId = const _isc.$UndefinedUuidValue(),
+    Object? currentUserRole = _Undefined,
+    Object? currentUserName = _Undefined,
+    bool? canSign,
+    List<_ilbkj8bw.ApproverStatus>? approvers,
+  }) {
+    return RoomState(
+      requestId: requestId ?? this.requestId,
+      title: title ?? this.title,
+      description: description ?? this.description,
+      targetEnvironment: targetEnvironment ?? this.targetEnvironment,
+      status: status ?? this.status,
+      roomCode: roomCode ?? this.roomCode,
+      requestHash: requestHash ?? this.requestHash,
+      expiresAt: expiresAt ?? this.expiresAt,
+      requestedByName: requestedByName ?? this.requestedByName,
+      quorumRequired: quorumRequired ?? this.quorumRequired,
+      signedCount: signedCount ?? this.signedCount,
+      currentUserId: currentUserId is _isc.UndefinedSentinel
+          ? this.currentUserId
+          : currentUserId,
+      currentUserRole: currentUserRole is _iefjjvpi.UserRole?
+          ? currentUserRole
+          : this.currentUserRole,
+      currentUserName: currentUserName is String?
+          ? currentUserName
+          : this.currentUserName,
+      canSign: canSign ?? this.canSign,
+      approvers:
+          approvers ?? this.approvers.map((e0) => e0.copyWith()).toList(),
+    );
+  }
+}

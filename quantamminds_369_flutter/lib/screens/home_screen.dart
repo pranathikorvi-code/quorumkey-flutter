@@ -1,0 +1,532 @@
+// Serverpod's Flutter packages still build on package:flutter/material.dart.
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:quantamminds_369_client/quantamminds_369_client.dart';
+
+import '../client.dart';
+import '../theme.dart';
+import 'room_screen.dart';
+
+/// Role-based home: admin creates requests, approvers join by room code,
+/// everyone sees the active request list.
+class HomeScreen extends StatefulWidget {
+  final AppUser user;
+
+  const HomeScreen({super.key, required this.user});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  List<RequestSummary>? _requests;
+  String? _error;
+
+  final _title = TextEditingController();
+  final _description = TextEditingController();
+  final _environment = TextEditingController(text: 'production');
+  final _roomCode = TextEditingController();
+  bool _creating = false;
+  String? _createError;
+  CreatedRequest? _created;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  @override
+  void dispose() {
+    _title.dispose();
+    _description.dispose();
+    _environment.dispose();
+    _roomCode.dispose();
+    super.dispose();
+  }
+
+  Future<void> _refresh() async {
+    try {
+      final requests = await client.quorum.listActiveRequests();
+      if (mounted) {
+        setState(() {
+          _requests = requests;
+          _error = null;
+        });
+      }
+    } catch (e) {
+      if (mounted) setState(() => _error = '$e');
+    }
+  }
+
+  Future<void> _createRequest() async {
+    if (_title.text.trim().isEmpty) {
+      setState(() => _createError = 'Please enter a title.');
+      return;
+    }
+    setState(() {
+      _creating = true;
+      _createError = null;
+      _created = null;
+    });
+    try {
+      final created = await client.quorum.createRequest(
+        title: _title.text.trim(),
+        description: _description.text.trim(),
+        targetEnvironment: _environment.text.trim(),
+      );
+      _title.clear();
+      _description.clear();
+      await _refresh();
+      if (mounted) setState(() => _created = created);
+    } catch (e) {
+      if (mounted) setState(() => _createError = '$e');
+    } finally {
+      if (mounted) setState(() => _creating = false);
+    }
+  }
+
+  Future<void> _joinByCode() async {
+    final code = _roomCode.text.trim();
+    if (code.isEmpty) return;
+    try {
+      final state = await client.quorum.joinRoom(code);
+      if (mounted) {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => RoomScreen(initial: state)),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e')),
+        );
+      }
+    }
+  }
+
+  Future<void> _openRequest(RequestSummary summary) async {
+    try {
+      final state = await client.quorum.getRoom(summary.requestId);
+      if (mounted) {
+        Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => RoomScreen(initial: state)),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e')),
+        );
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isAdmin = widget.user.role == UserRole.admin;
+    final isApprover = widget.user.role == UserRole.approver;
+
+    return RefreshIndicator(
+      onRefresh: _refresh,
+      child: ListView(
+        padding: const EdgeInsets.all(24),
+        children: [
+          Text(
+            'Welcome back, ${widget.user.displayName.split(' ').first}',
+            style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _subtitle(),
+            style: const TextStyle(color: Qk.textMuted),
+          ),
+          const SizedBox(height: 24),
+          if (isAdmin) ...[
+            _CreateRequestCard(
+              title: _title,
+              description: _description,
+              environment: _environment,
+              creating: _creating,
+              error: _createError,
+              created: _created,
+              onCreate: _createRequest,
+              onOpenRoom: (requestId) => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => RoomScreen(requestId: requestId),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
+          if (isApprover) ...[
+            _JoinRoomCard(
+              controller: _roomCode,
+              onJoin: _joinByCode,
+            ),
+            const SizedBox(height: 24),
+          ],
+          _ActiveRequests(
+            requests: _requests,
+            error: _error,
+            onOpen: _openRequest,
+            showForAdmin: isAdmin,
+          ),
+          const SizedBox(height: 32),
+        ],
+      ),
+    );
+  }
+
+  String _subtitle() => switch (widget.user.role) {
+    UserRole.admin => 'Create approval requests and monitor live rooms.',
+    UserRole.approver => 'Join a room with its code, review, and sign.',
+    UserRole.auditor => 'Review the tamper-evident audit log.',
+  };
+}
+
+class _CreateRequestCard extends StatelessWidget {
+  final TextEditingController title;
+  final TextEditingController description;
+  final TextEditingController environment;
+  final bool creating;
+  final String? error;
+  final CreatedRequest? created;
+  final VoidCallback onCreate;
+  final ValueChanged<int> onOpenRoom;
+
+  const _CreateRequestCard({
+    required this.title,
+    required this.description,
+    required this.environment,
+    required this.creating,
+    required this.error,
+    required this.created,
+    required this.onCreate,
+    required this.onOpenRoom,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.add_circle_outline, color: Qk.teal, size: 20),
+                const SizedBox(width: 8),
+                Text(
+                  'New approval request',
+                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              key: const ValueKey('field-title'),
+              controller: title,
+              decoration: const InputDecoration(
+                labelText: 'Title',
+                hintText: 'Production Configuration Change',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('field-description'),
+              controller: description,
+              maxLines: 3,
+              decoration: const InputDecoration(
+                labelText: 'Description',
+                hintText: 'What changes, and why does it need approval?',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              key: const ValueKey('field-environment'),
+              controller: environment,
+              decoration: const InputDecoration(
+                labelText: 'Target environment',
+                hintText: 'production',
+              ),
+            ),
+            if (error != null) ...[
+              const SizedBox(height: 10),
+              Text(error!, style: const TextStyle(color: Qk.red, fontSize: 13)),
+            ],
+            const SizedBox(height: 16),
+            FilledButton.icon(
+              key: const ValueKey('btn-create-request'),
+              onPressed: creating ? null : onCreate,
+              icon: creating
+                  ? const SizedBox(
+                      height: 16,
+                      width: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Color(0xFF06231F),
+                      ),
+                    )
+                  : const Icon(Icons.send, size: 18),
+              label: const Text('Create request'),
+            ),
+            if (created != null) ...[
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Qk.surface,
+                  borderRadius: BorderRadius.circular(10),
+                  border: Border.all(color: Qk.teal.withValues(alpha: 0.4)),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Room created — share this code with approvers',
+                      style: TextStyle(color: Qk.textMuted, fontSize: 12),
+                    ),
+                    const SizedBox(height: 8),
+                    Row(
+                      children: [
+                        Text(
+                          created!.roomCode,
+                          style: const TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 22,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 4,
+                            color: Qk.teal,
+                          ),
+                        ),
+                        const Spacer(),
+                        IconButton(
+                          icon: const Icon(Icons.copy, size: 18),
+                          tooltip: 'Copy code',
+                          onPressed: () {
+                            Clipboard.setData(
+                              ClipboardData(text: created!.roomCode),
+                            );
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(content: Text('Room code copied')),
+                            );
+                          },
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    FilledButton.tonalIcon(
+                      onPressed: () => onOpenRoom(created!.requestId),
+                      icon: const Icon(Icons.meeting_room_outlined, size: 18),
+                      label: const Text('Open room'),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _JoinRoomCard extends StatelessWidget {
+  final TextEditingController controller;
+  final VoidCallback onJoin;
+
+  const _JoinRoomCard({required this.controller, required this.onJoin});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.meeting_room_outlined, color: Qk.blue, size: 20),
+                SizedBox(width: 8),
+                Text(
+                  'Join an approval room',
+                  style: TextStyle(fontWeight: FontWeight.w600, fontSize: 15),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    key: const ValueKey('field-room-code'),
+                    controller: controller,
+                    textCapitalization: TextCapitalization.characters,
+                    maxLength: 6,
+                    decoration: const InputDecoration(
+                      labelText: 'Room code',
+                      counterText: '',
+                      hintText: 'e.g. K7Q2MX',
+                    ),
+                    onSubmitted: (_) => onJoin(),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                FilledButton(
+                  key: const ValueKey('btn-join-room'),
+                  onPressed: onJoin,
+                  child: const Text('Join'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _ActiveRequests extends StatelessWidget {
+  final List<RequestSummary>? requests;
+  final String? error;
+  final ValueChanged<RequestSummary> onOpen;
+  final bool showForAdmin;
+
+  const _ActiveRequests({
+    required this.requests,
+    required this.error,
+    required this.onOpen,
+    required this.showForAdmin,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    if (!showForAdmin) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Active requests',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (error != null)
+          Text(error!, style: const TextStyle(color: Qk.red, fontSize: 13))
+        else if (requests == null)
+          const Center(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: CircularProgressIndicator(),
+            ),
+          )
+        else if (requests!.isEmpty)
+          const Card(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Center(
+                child: Text(
+                  'No pending requests. Create one above to start a room.',
+                  style: TextStyle(color: Qk.textMuted),
+                ),
+              ),
+            ),
+          )
+        else
+          for (final r in requests!) ...[
+            _RequestTile(summary: r, onTap: () => onOpen(r)),
+            const SizedBox(height: 10),
+          ],
+      ],
+    );
+  }
+}
+
+class _RequestTile extends StatelessWidget {
+  final RequestSummary summary;
+  final VoidCallback onTap;
+
+  const _RequestTile({required this.summary, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      summary.title,
+                      style: const TextStyle(fontWeight: FontWeight.w600),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Room ${summary.roomCode} · ${summary.signedCount}/${summary.quorumRequired} signed · by ${summary.requestedByName}',
+                      style: const TextStyle(
+                        color: Qk.textMuted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              _StatusChip(status: summary.status),
+              const SizedBox(width: 8),
+              const Icon(Icons.chevron_right, color: Qk.textFaint),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _StatusChip extends StatelessWidget {
+  final ApprovalStatus status;
+  const _StatusChip({required this.status});
+
+  @override
+  Widget build(BuildContext context) {
+    final (label, color) = switch (status) {
+      ApprovalStatus.pending => ('Pending', Qk.amberBright),
+      ApprovalStatus.approved => ('Approved', Qk.emerald),
+      ApprovalStatus.rejected => ('Rejected', Qk.red),
+      ApprovalStatus.expired => ('Expired', Qk.textMuted),
+      ApprovalStatus.cancelled => ('Cancelled', Qk.textMuted),
+    };
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: color.withValues(alpha: 0.5)),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
+  }
+}

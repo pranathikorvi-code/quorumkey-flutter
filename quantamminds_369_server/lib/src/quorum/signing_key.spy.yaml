@@ -1,0 +1,10 @@
+# A public signing key registered by a user. Private keys never reach the server.
+class: SigningKey
+table: signing_key
+fields:
+  authUserId: UuidValue
+  publicKey: String
+  createdAt: DateTime, default=now
+indexes:
+  signing_key_auth_user:
+    fields: authUserId

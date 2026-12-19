@@ -1,0 +1,44 @@
+services:
+  # Development services
+  postgres:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "8090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: quantamminds_369
+      POSTGRES_PASSWORD: "iMemrxpBHgw4sBMFStJbX259Wx933gNf"
+    volumes:
+      - quantamminds_369_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:6.2.6
+    ports:
+      - "8091:6379"
+    command: redis-server --requirepass "k0_DgXD4RvF4DqArSbHqYOF0en7hT_vV"
+    environment:
+      - REDIS_REPLICATION_MODE=master
+
+  # Test services
+  postgres_test:
+    image: ghcr.io/serverpod/postgres:16
+    ports:
+      - "9090:5432"
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: quantamminds_369_test
+      POSTGRES_PASSWORD: "gIss2w2NnQ5zBEeOv8WYxmlEteiSnca6"
+    volumes:
+      - quantamminds_369_test_data:/var/lib/postgresql/data
+
+  redis_test:
+    image: redis:6.2.6
+    ports:
+      - "9091:6379"
+    command: redis-server --requirepass "r8NHhbaCYMGqFB7bdz5OdT278Ujbb7kG"
+    environment:
+      - REDIS_REPLICATION_MODE=master
+
+volumes:
+  quantamminds_369_data:
+  quantamminds_369_test_data:

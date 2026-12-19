@@ -1,0 +1,6 @@
+# Role a user can hold in QuorumKey.
+enum: UserRole
+values:
+  - admin
+  - approver
+  - auditor

@@ -1,0 +1,8 @@
+# Lifecycle state of an approval request.
+enum: ApprovalStatus
+values:
+  - pending
+  - approved
+  - rejected
+  - expired
+  - cancelled

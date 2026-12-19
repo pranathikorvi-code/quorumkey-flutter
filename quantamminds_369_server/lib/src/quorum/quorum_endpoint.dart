@@ -1,0 +1,514 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:cryptography/cryptography.dart';
+import 'package:crypto/crypto.dart';
+import 'package:serverpod/serverpod.dart';
+import 'package:serverpod_auth_idp_server/core.dart';
+
+import '../generated/protocol.dart';
+
+/// QuorumKey approval endpoints. All methods require an authenticated user;
+/// role checks are enforced here on the server (fail-closed).
+class QuorumEndpoint extends Endpoint {
+  static const _signPayloadPrefix = 'QuorumKey/approval/v1';
+  static const _roomCodeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  static const _requestLifetime = Duration(minutes: 10);
+
+  @override
+  bool get requireLogin => true;
+
+  /// Returns the caller's QuorumKey profile, or null if they have no role.
+  Future<AppUser?> getMe(Session session) async {
+    final authUserId = _authUserId(session);
+    return AppUser.db.findFirstRow(
+      session,
+      where: (t) => t.authUserId.equals(authUserId),
+    );
+  }
+
+  /// Admin: create a "Production Configuration Change" style request.
+  Future<CreatedRequest> createRequest(
+    Session session, {
+    required String title,
+    required String description,
+    required String targetEnvironment,
+  }) async {
+    final user = await _requireRole(session, {UserRole.admin});
+
+    final approvers = await AppUser.db.find(
+      session,
+      where: (t) => t.role.equals(UserRole.approver),
+    );
+    if (approvers.isEmpty) {
+      throw QuorumException(message: 'No approver accounts exist yet.');
+    }
+
+    final roomCode = await _uniqueRoomCode(session);
+    final expiresAt = DateTime.now().add(_requestLifetime);
+    final requestHash = _computeRequestHash(
+      title: title,
+      description: description,
+      targetEnvironment: targetEnvironment,
+      requestedByAuthUserId: user.authUserId,
+      roomCode: roomCode,
+    );
+
+    final request = await ApprovalRequest.db.insertRow(
+      session,
+      ApprovalRequest(
+        title: title.trim(),
+        description: description.trim(),
+        targetEnvironment: targetEnvironment.trim(),
+        requestedByAuthUserId: user.authUserId,
+        requestedByName: user.displayName,
+        roomCode: roomCode,
+        requestHash: requestHash,
+        expiresAt: expiresAt,
+      ),
+    );
+
+    for (final approver in approvers) {
+      await RequestApprover.db.insertRow(
+        session,
+        RequestApprover(
+          requestId: request.id!,
+          authUserId: approver.authUserId,
+          displayName: approver.displayName,
+        ),
+      );
+    }
+
+    await _audit(
+      session,
+      requestId: request.id,
+      authUserId: user.authUserId,
+      action: 'request_created',
+      details: '"${request.title}" room=$roomCode quorum=${approvers.length}',
+    );
+
+    return CreatedRequest(
+      requestId: request.id!,
+      roomCode: roomCode,
+      requestHash: requestHash,
+      expiresAt: expiresAt,
+    );
+  }
+
+  /// List pending approval requests (for homes / join screens).
+  Future<List<RequestSummary>> listActiveRequests(Session session) async {
+    await _requireAppUser(session);
+    final requests = await ApprovalRequest.db.find(
+      session,
+      where: (t) => t.status.equals(ApprovalStatus.pending),
+      orderBy: (t) => t.createdAt.desc(),
+      limit: 50,
+    );
+    final summaries = <RequestSummary>[];
+    for (final request in requests) {
+      summaries.add(await _toSummary(session, request));
+    }
+    return summaries;
+  }
+
+  /// Join a room by its share code and return the live room state.
+  Future<RoomState> joinRoom(Session session, String roomCode) async {
+    await _requireAppUser(session);
+    final code = roomCode.trim().toUpperCase();
+    final request = await ApprovalRequest.db.findFirstRow(
+      session,
+      where: (t) => t.roomCode.equals(code),
+    );
+    if (request == null) {
+      throw QuorumException(message: 'Room not found.');
+    }
+    return _roomState(session, request);
+  }
+
+  /// Fetch live room state by request id (used for polling).
+  Future<RoomState> getRoom(Session session, int requestId) async {
+    await _requireAppUser(session);
+    final request = await ApprovalRequest.db.findById(session, requestId);
+    if (request == null) {
+      throw QuorumException(message: 'Request not found.');
+    }
+    return _roomState(session, request);
+  }
+
+  /// Register (or fetch) the caller's public signing key. Returns its id.
+  Future<int> registerSigningKey(Session session, String publicKey) async {
+    final user = await _requireAppUser(session);
+    final List<int> bytes;
+    try {
+      bytes = base64Decode(publicKey);
+    } catch (_) {
+      throw QuorumException(message: 'Invalid public key encoding.');
+    }
+    if (bytes.length != 32) {
+      throw QuorumException(message: 'Invalid Ed25519 public key length.');
+    }
+
+    final existing = await SigningKey.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.authUserId.equals(user.authUserId) & t.publicKey.equals(publicKey),
+    );
+    if (existing != null) return existing.id!;
+
+    final key = await SigningKey.db.insertRow(
+      session,
+      SigningKey(authUserId: user.authUserId, publicKey: publicKey),
+    );
+    return key.id!;
+  }
+
+  /// Sign a request with a device-held private key. The server verifies the
+  /// Ed25519 signature against the registered public key (fail-closed).
+  Future<RoomState> signRequest(
+    Session session, {
+    required int requestId,
+    required int keyId,
+    required String signature,
+  }) async {
+    final user = await _requireRole(session, {UserRole.approver});
+    final authUserId = user.authUserId;
+
+    final request = await ApprovalRequest.db.findById(session, requestId);
+    if (request == null) {
+      throw QuorumException(message: 'Request not found.');
+    }
+    await _ensurePending(session, request);
+
+    final seat = await RequestApprover.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.requestId.equals(requestId) & t.authUserId.equals(authUserId),
+    );
+    if (seat == null) {
+      throw QuorumException(message: 'You are not an assigned approver.');
+    }
+    if (seat.signature != null) {
+      throw QuorumException(message: 'You already signed this request.');
+    }
+
+    final key = await SigningKey.db.findById(session, keyId);
+    if (key == null || key.authUserId != authUserId) {
+      throw QuorumException(message: 'Invalid signing key for this user.');
+    }
+
+    final payload = _signPayload(requestId, request.requestHash);
+    final ok = await _verifySignature(
+      publicKey: key.publicKey,
+      signature: signature,
+      payload: payload,
+    );
+    if (!ok) {
+      throw QuorumException(message: 'Signature verification failed.');
+    }
+
+    seat
+      ..signature = signature
+      ..signedAt = DateTime.now();
+    await RequestApprover.db.updateRow(session, seat);
+
+    await _audit(
+      session,
+      requestId: requestId,
+      authUserId: authUserId,
+      action: 'signature_added',
+      details: '${user.displayName} signed',
+    );
+
+    final seats = await RequestApprover.db.find(
+      session,
+      where: (t) => t.requestId.equals(requestId),
+    );
+    final signedCount = seats.where((s) => s.signature != null).length;
+    if (seats.isNotEmpty && signedCount == seats.length) {
+      request.status = ApprovalStatus.approved;
+      await ApprovalRequest.db.updateRow(session, request);
+      await _audit(
+        session,
+        requestId: requestId,
+        authUserId: authUserId,
+        action: 'quorum_reached',
+        details: '$signedCount/${seats.length} signatures verified — APPROVED',
+      );
+    }
+
+    return _roomState(session, request);
+  }
+
+  /// Reject a pending request. Allowed for assigned approvers and admins.
+  Future<RoomState> rejectRequest(Session session, int requestId) async {
+    final user = await _requireAppUser(session);
+    final request = await ApprovalRequest.db.findById(session, requestId);
+    if (request == null) {
+      throw QuorumException(message: 'Request not found.');
+    }
+    await _ensurePending(session, request);
+
+    final isAdmin = user.role == UserRole.admin;
+    final seat = await RequestApprover.db.findFirstRow(
+      session,
+      where: (t) =>
+          t.requestId.equals(requestId) & t.authUserId.equals(user.authUserId),
+    );
+    if (!isAdmin && seat == null) {
+      throw QuorumException(message: 'You cannot reject this request.');
+    }
+
+    request.status = ApprovalStatus.rejected;
+    await ApprovalRequest.db.updateRow(session, request);
+    await _audit(
+      session,
+      requestId: requestId,
+      authUserId: user.authUserId,
+      action: 'request_rejected',
+      details: 'Rejected by ${user.displayName}',
+    );
+    return _roomState(session, request);
+  }
+
+  /// Admin/Auditor: list the tamper-evident audit log (newest first).
+  Future<List<AuditEntry>> listAudit(Session session) async {
+    await _requireRole(session, {UserRole.admin, UserRole.auditor});
+    return AuditEntry.db.find(
+      session,
+      orderBy: (t) => t.id.desc(),
+      limit: 100,
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+
+  UuidValue _authUserId(Session session) {
+    final id = session.authenticated?.authUserId;
+    if (id == null) {
+      throw QuorumException(message: 'Not authenticated.');
+    }
+    return id;
+  }
+
+  Future<AppUser> _requireAppUser(Session session) async {
+    final authUserId = _authUserId(session);
+    final user = await AppUser.db.findFirstRow(
+      session,
+      where: (t) => t.authUserId.equals(authUserId),
+    );
+    if (user == null) {
+      throw QuorumException(message: 'No QuorumKey role assigned.');
+    }
+    return user;
+  }
+
+  Future<AppUser> _requireRole(Session session, Set<UserRole> roles) async {
+    final user = await _requireAppUser(session);
+    if (!roles.contains(user.role)) {
+      throw QuorumException(
+        message: 'Your role (${user.role.name}) is not allowed here.',
+      );
+    }
+    return user;
+  }
+
+  Future<void> _ensurePending(Session session, ApprovalRequest request) async {
+    if (request.status != ApprovalStatus.pending) {
+      throw QuorumException(message: 'Request is ${request.status.name}.');
+    }
+    if (request.expiresAt.isBefore(DateTime.now())) {
+      request.status = ApprovalStatus.expired;
+      await ApprovalRequest.db.updateRow(session, request);
+      await _audit(
+        session,
+        requestId: request.id,
+        authUserId: null,
+        action: 'request_expired',
+        details: '"${request.title}" expired',
+      );
+      throw QuorumException(message: 'Request expired.');
+    }
+  }
+
+  String _computeRequestHash({
+    required String title,
+    required String description,
+    required String targetEnvironment,
+    required UuidValue requestedByAuthUserId,
+    required String roomCode,
+  }) {
+    final canonical = [
+      'QuorumKey/approval/v1',
+      'title=${title.trim()}',
+      'description=${description.trim()}',
+      'target=${targetEnvironment.trim()}',
+      'requestedBy=$requestedByAuthUserId',
+      'roomCode=$roomCode',
+    ].join('\n');
+    return sha256.convert(utf8.encode(canonical)).toString();
+  }
+
+  String _signPayload(int requestId, String requestHash) =>
+      '$_signPayloadPrefix\nrequestId=$requestId\nrequestHash=$requestHash';
+
+  Future<bool> _verifySignature({
+    required String publicKey,
+    required String signature,
+    required String payload,
+  }) async {
+    try {
+      final algorithm = Ed25519();
+      final key = SimplePublicKey(
+        base64Decode(publicKey),
+        type: KeyPairType.ed25519,
+      );
+      final sig = Signature(base64Decode(signature), publicKey: key);
+      return await algorithm.verify(utf8.encode(payload), signature: sig);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  Future<String> _uniqueRoomCode(Session session) async {
+    final random = Random.secure();
+    for (var attempt = 0; attempt < 10; attempt++) {
+      final code = List.generate(
+        6,
+        (_) => _roomCodeAlphabet[random.nextInt(_roomCodeAlphabet.length)],
+      ).join();
+      final existing = await ApprovalRequest.db.findFirstRow(
+        session,
+        where: (t) => t.roomCode.equals(code),
+      );
+      if (existing == null) return code;
+    }
+    throw QuorumException(message: 'Could not allocate a room code.');
+  }
+
+  Future<RoomState> _roomState(
+    Session session,
+    ApprovalRequest request,
+  ) async {
+    if (request.status == ApprovalStatus.pending &&
+        request.expiresAt.isBefore(DateTime.now())) {
+      request.status = ApprovalStatus.expired;
+      await ApprovalRequest.db.updateRow(session, request);
+      await _audit(
+        session,
+        requestId: request.id,
+        authUserId: null,
+        action: 'request_expired',
+        details: '"${request.title}" expired',
+      );
+    }
+
+    final seats = await RequestApprover.db.find(
+      session,
+      where: (t) => t.requestId.equals(request.id!),
+    );
+    final signedCount = seats.where((s) => s.signature != null).length;
+
+    AppUser? user;
+    try {
+      user = await _requireAppUser(session);
+    } on QuorumException {
+      user = null;
+    }
+
+    final mySeat = user == null
+        ? null
+        : seats.where((s) => s.authUserId == user!.authUserId).firstOrNull;
+
+    final canSign =
+        request.status == ApprovalStatus.pending &&
+        mySeat != null &&
+        mySeat.signature == null;
+
+    return RoomState(
+      requestId: request.id!,
+      title: request.title,
+      description: request.description,
+      targetEnvironment: request.targetEnvironment,
+      status: request.status,
+      roomCode: request.roomCode,
+      requestHash: request.requestHash,
+      expiresAt: request.expiresAt,
+      requestedByName: request.requestedByName,
+      quorumRequired: seats.length,
+      signedCount: signedCount,
+      currentUserId: user?.authUserId,
+      currentUserRole: user?.role,
+      currentUserName: user?.displayName,
+      canSign: canSign,
+      approvers: seats
+          .map(
+            (s) => ApproverStatus(
+              authUserId: s.authUserId,
+              displayName: s.displayName,
+              signed: s.signature != null,
+              signedAt: s.signedAt,
+              isCurrentUser: user != null && s.authUserId == user.authUserId,
+            ),
+          )
+          .toList(),
+    );
+  }
+
+  Future<RequestSummary> _toSummary(
+    Session session,
+    ApprovalRequest request,
+  ) async {
+    final seats = await RequestApprover.db.find(
+      session,
+      where: (t) => t.requestId.equals(request.id!),
+    );
+    return RequestSummary(
+      requestId: request.id!,
+      title: request.title,
+      roomCode: request.roomCode,
+      status: request.status,
+      expiresAt: request.expiresAt,
+      requestedByName: request.requestedByName,
+      quorumRequired: seats.length,
+      signedCount: seats.where((s) => s.signature != null).length,
+    );
+  }
+
+  Future<void> _audit(
+    Session session, {
+    int? requestId,
+    UuidValue? authUserId,
+    required String action,
+    String? details,
+  }) async {
+    final last = await AuditEntry.db.findFirstRow(
+      session,
+      orderBy: (t) => t.id.desc(),
+    );
+    final prevHash = last?.hash ?? 'GENESIS';
+    final createdAt = DateTime.now();
+    final canonical = [
+      prevHash,
+      '${requestId ?? ''}',
+      '${authUserId ?? ''}',
+      action,
+      details ?? '',
+      createdAt.toIso8601String(),
+    ].join('|');
+    final hash = sha256.convert(utf8.encode(canonical)).toString();
+    await AuditEntry.db.insertRow(
+      session,
+      AuditEntry(
+        requestId: requestId,
+        authUserId: authUserId,
+        action: action,
+        details: details,
+        prevHash: prevHash,
+        hash: hash,
+        createdAt: createdAt,
+      ),
+    );
+  }
+}

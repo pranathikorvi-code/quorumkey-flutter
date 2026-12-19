@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "serverpod": {
+      "command": "cmd.exe",
+      "args": [
+        "/c",
+        "serverpod",
+        "mcp-server",
+        "--server-dir",
+        "C:\\Users\\Admin\\OneDrive\\Desktop\\quantumminds_369\\quantamminds_369\\quantamminds_369_server"
+      ]
+    },
+    "dart": {
+      "command": "cmd.exe",
+      "args": ["/c", "dart", "mcp-server"]
+    }
+  }
+}

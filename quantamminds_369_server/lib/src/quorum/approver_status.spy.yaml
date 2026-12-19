@@ -1,0 +1,8 @@
+# Status of one required approver within a room.
+class: ApproverStatus
+fields:
+  authUserId: UuidValue
+  displayName: String
+  signed: bool
+  signedAt: DateTime?
+  isCurrentUser: bool

@@ -1,0 +1,18 @@
+# A high-stakes approval request that requires a strict quorum of signatures.
+class: ApprovalRequest
+table: approval_request
+fields:
+  title: String
+  description: String
+  targetEnvironment: String
+  requestedByAuthUserId: UuidValue
+  requestedByName: String
+  roomCode: String
+  status: ApprovalStatus, default=pending
+  requestHash: String
+  expiresAt: DateTime
+  createdAt: DateTime, default=now
+indexes:
+  approval_request_room_code_unique:
+    fields: roomCode
+    unique: true

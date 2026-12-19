@@ -1,0 +1,11 @@
+name: _
+publish_to: none
+
+environment:
+  sdk: '^3.12.2'
+
+workspace:
+  - quantamminds_369_client
+  - quantamminds_369_server
+  - quantamminds_369_flutter
+

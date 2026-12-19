@@ -1,0 +1,7 @@
+# Result of creating an approval request.
+class: CreatedRequest
+fields:
+  requestId: int
+  roomCode: String
+  requestHash: String
+  expiresAt: DateTime

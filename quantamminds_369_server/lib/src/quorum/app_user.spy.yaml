@@ -1,0 +1,16 @@
+# Maps an authenticated user to their QuorumKey role and display name.
+class: AppUser
+table: app_user
+fields:
+  authUserId: UuidValue
+  email: String
+  displayName: String
+  role: UserRole
+  createdAt: DateTime, default=now
+indexes:
+  app_user_auth_user_id_unique:
+    fields: authUserId
+    unique: true
+  app_user_email_unique:
+    fields: email
+    unique: true

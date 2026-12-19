@@ -1,0 +1,19 @@
+# Live state of an approval room, sent to clients.
+class: RoomState
+fields:
+  requestId: int
+  title: String
+  description: String
+  targetEnvironment: String
+  status: ApprovalStatus
+  roomCode: String
+  requestHash: String
+  expiresAt: DateTime
+  requestedByName: String
+  quorumRequired: int
+  signedCount: int
+  currentUserId: UuidValue?
+  currentUserRole: UserRole?
+  currentUserName: String?
+  canSign: bool
+  approvers: List<ApproverStatus>

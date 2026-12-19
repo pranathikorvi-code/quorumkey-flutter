@@ -1,0 +1,4 @@
+# Serializable error returned to clients for QuorumKey failures.
+exception: QuorumException
+fields:
+  message: String

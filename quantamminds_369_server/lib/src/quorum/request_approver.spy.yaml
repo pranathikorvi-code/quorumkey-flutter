@@ -1,0 +1,9 @@
+# One required approver seat on an approval request.
+class: RequestApprover
+table: request_approver
+fields:
+  requestId: int, relation(parent=approval_request)
+  authUserId: UuidValue
+  displayName: String
+  signature: String?
+  signedAt: DateTime?
