@@ -211,7 +211,11 @@ class _RoomScreenState extends State<RoomScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(state.title),
+        title: Text(
+          state.title,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
           IconButton(
             icon: const Icon(Icons.copy, size: 18),
@@ -428,9 +432,11 @@ class _RequestCard extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  'requested by ${state.requestedByName}',
-                  style: const TextStyle(color: Qk.textMuted, fontSize: 12),
+                Flexible(
+                  child: Text(
+                    'requested by ${state.requestedByName}',
+                    style: const TextStyle(color: Qk.textMuted, fontSize: 12),
+                  ),
                 ),
               ],
             ),
@@ -483,13 +489,15 @@ class _QuorumRail extends StatelessWidget {
           children: [
             Row(
               children: [
-                Text(
-                  'Quorum — ${state.quorumRequired} of ${state.quorumRequired} required',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    fontWeight: FontWeight.w600,
+                Expanded(
+                  child: Text(
+                    'Quorum — ${state.quorumRequired} of ${state.quorumRequired} required',
+                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-                const Spacer(),
+                const SizedBox(width: 8),
                 Text(
                   '${state.signedCount}/${state.quorumRequired} signed',
                   style: const TextStyle(color: Qk.teal, fontSize: 13),
