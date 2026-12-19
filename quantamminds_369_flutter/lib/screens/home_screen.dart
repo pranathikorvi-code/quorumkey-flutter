@@ -106,6 +106,41 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
+  Future<void> _archive(RequestSummary summary) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Qk.card,
+        title: const Text('Archive this request?'),
+        content: Text(
+          '"${summary.title}" will close and leave the active list. '
+          'The audit log keeps the full record.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Archive'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await client.quorum.archiveRequest(summary.requestId);
+      await _refresh();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('$e')),
+        );
+      }
+    }
+  }
+
   Future<void> _openRequest(RequestSummary summary) async {
     try {
       final state = await client.quorum.getRoom(summary.requestId);
@@ -173,6 +208,7 @@ class _HomeScreenState extends State<HomeScreen> {
             requests: _requests,
             error: _error,
             onOpen: _openRequest,
+            onArchive: _archive,
             showForAdmin: isAdmin,
           ),
           const SizedBox(height: 32),
@@ -398,12 +434,14 @@ class _ActiveRequests extends StatelessWidget {
   final List<RequestSummary>? requests;
   final String? error;
   final ValueChanged<RequestSummary> onOpen;
+  final ValueChanged<RequestSummary> onArchive;
   final bool showForAdmin;
 
   const _ActiveRequests({
     required this.requests,
     required this.error,
     required this.onOpen,
+    required this.onArchive,
     required this.showForAdmin,
   });
 
@@ -445,7 +483,11 @@ class _ActiveRequests extends StatelessWidget {
           )
         else
           for (final r in requests!) ...[
-            _RequestTile(summary: r, onTap: () => onOpen(r)),
+            _RequestTile(
+              summary: r,
+              onTap: () => onOpen(r),
+              onArchive: () => onArchive(r),
+            ),
             const SizedBox(height: 10),
           ],
       ],
@@ -456,8 +498,13 @@ class _ActiveRequests extends StatelessWidget {
 class _RequestTile extends StatelessWidget {
   final RequestSummary summary;
   final VoidCallback onTap;
+  final VoidCallback onArchive;
 
-  const _RequestTile({required this.summary, required this.onTap});
+  const _RequestTile({
+    required this.summary,
+    required this.onTap,
+    required this.onArchive,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -489,7 +536,12 @@ class _RequestTile extends StatelessWidget {
                 ),
               ),
               _StatusChip(status: summary.status),
-              const SizedBox(width: 8),
+              IconButton(
+                key: ValueKey('btn-archive-${summary.requestId}'),
+                icon: const Icon(Icons.archive_outlined, size: 18),
+                tooltip: 'Archive request',
+                onPressed: onArchive,
+              ),
               const Icon(Icons.chevron_right, color: Qk.textFaint),
             ],
           ),
@@ -511,6 +563,7 @@ class _StatusChip extends StatelessWidget {
       ApprovalStatus.rejected => ('Rejected', Qk.red),
       ApprovalStatus.expired => ('Expired', Qk.textMuted),
       ApprovalStatus.cancelled => ('Cancelled', Qk.textMuted),
+      ApprovalStatus.archived => ('Archived', Qk.textMuted),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

@@ -105,9 +105,14 @@ class _AuditRow extends StatelessWidget {
     final (icon, color) = switch (entry.action) {
       'request_created' => (Icons.add_circle_outline, Qk.blue),
       'signature_added' => (Icons.draw, Qk.teal),
+      'signatures_complete' => (Icons.draw, Qk.amberBright),
+      'motion_confirmed' => (Icons.vibration, Qk.amberBright),
       'quorum_reached' => (Icons.verified, Qk.emerald),
       'request_rejected' => (Icons.cancel_outlined, Qk.red),
       'request_expired' => (Icons.timer_off_outlined, Qk.amberBright),
+      'request_cancelled' => (Icons.block, Qk.textMuted),
+      'request_archived' => (Icons.archive_outlined, Qk.textMuted),
+      'account_deleted' => (Icons.person_off_outlined, Qk.red),
       _ => (Icons.circle_outlined, Qk.textMuted),
     };
     final time = entry.createdAt.toLocal();

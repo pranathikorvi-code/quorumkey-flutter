@@ -343,6 +343,33 @@ class QuorumEndpoint extends Endpoint {
     return _roomState(session, request);
   }
 
+  /// Admin: archive a request. A pending request is closed immediately;
+  /// finished requests are archived for the record. Audit entries remain.
+  Future<RoomState> archiveRequest(Session session, int requestId) async {
+    final user = await _requireRole(session, {UserRole.admin});
+    final request = await ApprovalRequest.db.findById(session, requestId);
+    if (request == null) {
+      throw QuorumException(message: 'Request not found.');
+    }
+    if (request.status == ApprovalStatus.archived) {
+      throw QuorumException(message: 'Request is already archived.');
+    }
+
+    final previous = request.status;
+    request.status = ApprovalStatus.archived;
+    await ApprovalRequest.db.updateRow(session, request);
+    await _audit(
+      session,
+      requestId: requestId,
+      authUserId: user.authUserId,
+      action: 'request_archived',
+      details:
+          '"${request.title}" archived by ${user.displayName} '
+          '(was ${previous.name})',
+    );
+    return _roomState(session, request);
+  }
+
   /// Delete the caller's account and all of their QuorumKey data in one step.
   /// Pending requests they created or were seated on are cancelled first;
   /// audit entries are kept (they hold only a user ID, not personal data).

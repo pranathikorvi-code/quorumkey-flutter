@@ -115,6 +115,10 @@ void main() {
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
         await expectLater(
+          endpoints.quorum.archiveRequest(signedOut, 1),
+          throwsA(isA<ServerpodUnauthenticatedException>()),
+        );
+        await expectLater(
           endpoints.quorum.listAudit(signedOut),
           throwsA(isA<ServerpodUnauthenticatedException>()),
         );
@@ -344,6 +348,61 @@ void main() {
               expect(result.status.name, ApprovalStatus.pending.name);
             }
           }
+        },
+      );
+
+      test(
+        'then only admin can archive, and archiving closes the room',
+        () async {
+          await expectLater(
+            endpoints.quorum.archiveRequest(
+              asUser('approverA'),
+              created.requestId,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+          await expectLater(
+            endpoints.quorum.archiveRequest(
+              asUser('auditor'),
+              created.requestId,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+
+          final room = await endpoints.quorum.archiveRequest(
+            asUser('admin'),
+            created.requestId,
+          );
+          expect(room.status.name, ApprovalStatus.archived.name);
+
+          // The room is closed: an assigned approver can no longer sign.
+          await expectLater(
+            endpoints.quorum.signRequest(
+              asUser('approverA'),
+              requestId: created.requestId,
+              keyId: 1,
+              signature: 'AAAA',
+            ),
+            throwsA(isA<QuorumException>()),
+          );
+
+          // Archived requests leave the active list.
+          final active = await endpoints.quorum.listActiveRequests(
+            asUser('admin'),
+          );
+          expect(
+            active.where((r) => r.requestId == created.requestId),
+            isEmpty,
+          );
+
+          // Archiving twice is refused.
+          await expectLater(
+            endpoints.quorum.archiveRequest(
+              asUser('admin'),
+              created.requestId,
+            ),
+            throwsA(isA<QuorumException>()),
+          );
         },
       );
 

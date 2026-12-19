@@ -25,6 +25,7 @@ quorum:
   - signRequest:
   - submitMotion:
   - rejectRequest:
+  - archiveRequest:
   - deleteMyAccount:
   - listAudit:
 seed:

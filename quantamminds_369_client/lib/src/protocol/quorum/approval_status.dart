@@ -17,7 +17,8 @@ enum ApprovalStatus implements _isc.SerializableModel {
   approved,
   rejected,
   expired,
-  cancelled;
+  cancelled,
+  archived;
 
   static ApprovalStatus fromJson(String name) {
     switch (name) {
@@ -31,6 +32,8 @@ enum ApprovalStatus implements _isc.SerializableModel {
         return ApprovalStatus.expired;
       case 'cancelled':
         return ApprovalStatus.cancelled;
+      case 'archived':
+        return ApprovalStatus.archived;
       default:
         throw ArgumentError(
           'Value "$name" cannot be converted to "ApprovalStatus"',

@@ -577,6 +577,25 @@ class Endpoints extends _is.EndpointDispatch {
                     params['requestId'],
                   ),
         ),
+        'archiveRequest': _is.MethodConnector(
+          name: 'archiveRequest',
+          params: {
+            'requestId': _is.ParameterDescription(
+              name: 'requestId',
+              type: _is.getType<int>(),
+              nullable: false,
+            ),
+          },
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['quorum'] as _iiniz4x8.QuorumEndpoint)
+                  .archiveRequest(
+                    session,
+                    params['requestId'],
+                  ),
+        ),
         'deleteMyAccount': _is.MethodConnector(
           name: 'deleteMyAccount',
           params: {},

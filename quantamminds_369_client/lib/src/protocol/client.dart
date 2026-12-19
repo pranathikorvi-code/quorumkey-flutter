@@ -485,6 +485,15 @@ class EndpointQuorum extends _isc.EndpointRef {
         {'requestId': requestId},
       );
 
+  /// Admin: archive a request. A pending request is closed immediately;
+  /// finished requests are archived for the record. Audit entries remain.
+  _ida.Future<_iikwm2u9.RoomState> archiveRequest(int requestId) =>
+      caller.callServerEndpoint<_iikwm2u9.RoomState>(
+        'quorum',
+        'archiveRequest',
+        {'requestId': requestId},
+      );
+
   /// Delete the caller's account and all of their QuorumKey data in one step.
   /// Pending requests they created or were seated on are cancelled first;
   /// audit entries are kept (they hold only a user ID, not personal data).

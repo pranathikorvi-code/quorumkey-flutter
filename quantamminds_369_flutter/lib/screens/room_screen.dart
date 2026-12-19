@@ -196,6 +196,42 @@ class _RoomScreenState extends State<RoomScreen> {
     }
   }
 
+  Future<void> _archive() async {
+    final state = _state;
+    if (state == null) return;
+    final pending = state.status == ApprovalStatus.pending;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Qk.card,
+        title: const Text('Archive this request?'),
+        content: Text(
+          pending
+              ? 'The live room closes immediately. The audit log keeps the '
+                    'full record.'
+              : 'The request is archived. The audit log keeps the full record.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Archive'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      final newState = await client.quorum.archiveRequest(_requestId);
+      if (mounted) setState(() => _state = newState);
+    } catch (e) {
+      if (mounted) setState(() => _actionError = '$e');
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = _state;
@@ -308,6 +344,20 @@ class _RoomScreenState extends State<RoomScreen> {
                 ),
               ],
             ],
+            if (state.currentUserRole == UserRole.admin &&
+                state.status != ApprovalStatus.archived) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const ValueKey('btn-archive-request'),
+                onPressed: _archive,
+                icon: const Icon(Icons.archive_outlined, size: 18),
+                label: const Text('Archive request'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: Qk.textMuted,
+                  side: const BorderSide(color: Qk.border),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
           ],
         ),
@@ -349,6 +399,11 @@ class _StatusBanner extends StatelessWidget {
         Icons.block,
         Qk.textMuted,
         'Cancelled',
+      ),
+      ApprovalStatus.archived => (
+        Icons.archive_outlined,
+        Qk.textMuted,
+        'Archived — closed by an admin',
       ),
     };
     return Container(
