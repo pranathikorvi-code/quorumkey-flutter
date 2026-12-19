@@ -66,7 +66,7 @@ class ApprovalService {
 
     final roomCode = await _uniqueRoomCode();
     final expiresAt = DateTime.now().add(_requestLifetime);
-    final requestHash = _computeRequestHash(
+    final requestHash = computeRequestHash(
       title: title,
       description: description,
       changesSummary: changesSummary,
@@ -563,7 +563,9 @@ class ApprovalService {
         where: (t) => t.requestId.equals(requestId),
       );
 
-  String _computeRequestHash({
+  /// Canonical request hash — also used by demo seeding so seeded requests
+  /// carry the same hash format real requests do.
+  static String computeRequestHash({
     required String title,
     required String description,
     required String changesSummary,

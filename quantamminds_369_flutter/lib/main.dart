@@ -14,11 +14,15 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await initializeClient();
 
-  // Idempotent: creates the five fixed demo accounts on first run (dev only).
-  client.seed.seedDemoAccounts().catchError((Object e) {
-    debugPrint('Demo seeding skipped: $e');
-    return <AppUser>[];
-  });
+  // Idempotent: creates the five fixed demo accounts, then seeds sample
+  // approval requests with a real audit trail (dev only, never duplicates).
+  client.seed
+      .seedDemoAccounts()
+      .then((_) => client.seed.seedDemoRequests())
+      .catchError((Object e) {
+        debugPrint('Demo seeding skipped: $e');
+        return 0;
+      });
 
   runApp(const QuorumKeyApp());
 }

@@ -583,6 +583,17 @@ class EndpointSeed extends _isc.EndpointRef {
         'seedDemoAccounts',
         {},
       );
+
+  /// Seeds realistic demo approval requests (pending/approved/rejected/
+  /// expired) with approver seats and a real hash-chained audit trail.
+  /// Development run mode only. Idempotent per request title — existing
+  /// requests, including manually created ones, are never touched.
+  /// Returns the number of requests created.
+  _ida.Future<int> seedDemoRequests() => caller.callServerEndpoint<int>(
+    'seed',
+    'seedDemoRequests',
+    {},
+  );
 }
 
 class Modules {

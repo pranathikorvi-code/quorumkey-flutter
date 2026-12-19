@@ -744,6 +744,16 @@ class Endpoints extends _is.EndpointDispatch {
               ) async => (endpoints['seed'] as _ieu8g4uy.SeedEndpoint)
                   .seedDemoAccounts(session),
         ),
+        'seedDemoRequests': _is.MethodConnector(
+          name: 'seedDemoRequests',
+          params: {},
+          call:
+              (
+                _is.Session session,
+                Map<String, dynamic> params,
+              ) async => (endpoints['seed'] as _ieu8g4uy.SeedEndpoint)
+                  .seedDemoRequests(session),
+        ),
       },
     );
   }
