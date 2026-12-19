@@ -159,6 +159,7 @@ class _AuditRow extends StatelessWidget {
       'request_expired' => (Icons.timer_off_outlined, Qk.amberBright),
       'request_cancelled' => (Icons.block, Qk.textMuted),
       'request_archived' => (Icons.archive_outlined, Qk.textMuted),
+      'access_denied' => (Icons.lock_outline, Qk.red),
       'account_deleted' => (Icons.person_off_outlined, Qk.red),
       _ => (Icons.circle_outlined, Qk.textMuted),
     };

@@ -952,6 +952,37 @@ void main() {
         },
       );
 
+      test(
+        'then joining an archived request is denied and audited',
+        () async {
+          await endpoints.quorum.archiveRequest(
+            asUser('admin'),
+            created.requestId,
+          );
+
+          await expectLater(
+            endpoints.quorum.joinRoom(asUser('approverA'), created.roomCode),
+            throwsA(
+              isA<QuorumException>().having(
+                (e) => e.message,
+                'message',
+                contains('archived'),
+              ),
+            ),
+          );
+          await expectLater(
+            endpoints.quorum.getRoom(asUser('approverA'), created.requestId),
+            throwsA(isA<QuorumException>()),
+          );
+
+          final entries = await endpoints.quorum.listAudit(asUser('admin'));
+          final denied = entries.where((e) => e.action == 'access_denied');
+          expect(denied, hasLength(1));
+          expect(denied.single.requestId, created.requestId);
+          expect(denied.single.details, contains(created.roomCode));
+        },
+      );
+
       test('then the audit chain verifies and detects tampering', () async {
         final ok = await endpoints.quorum.verifyAuditChain(asUser('admin'));
         expect(ok.valid, isTrue);

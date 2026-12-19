@@ -29,6 +29,22 @@ class ApprovalService {
   static const _requestLifetime = Duration(minutes: 10);
   static const _motionWindow = Duration(seconds: 30);
 
+  /// Statuses that refuse new room entry. Approved rooms stay viewable so
+  /// participants can see the final result; every closed request is denied.
+  static const _entryDenied = {
+    ApprovalStatus.archived,
+    ApprovalStatus.rejected,
+    ApprovalStatus.expired,
+    ApprovalStatus.cancelled,
+  };
+
+  /// Statuses that also cut off rooms already open: archived/cancelled
+  /// requests are closed records — only the audit log keeps them.
+  static const _accessDenied = {
+    ApprovalStatus.archived,
+    ApprovalStatus.cancelled,
+  };
+
   /// Admin: create a banking approval request and seat every approver.
   Future<CreatedRequest> createRequest({
     required String title,
@@ -124,9 +140,11 @@ class ApprovalService {
     return summaries;
   }
 
-  /// Join a room by its share code. Auditors cannot enter rooms.
+  /// Join a room by its share code. Auditors cannot enter rooms, and closed
+  /// requests (archived/rejected/expired/cancelled) refuse entry fail-closed
+  /// with a permanent access_denied audit entry.
   Future<RoomState> joinRoom(String roomCode) async {
-    await users.requireRole({UserRole.admin, UserRole.approver});
+    final user = await users.requireRole({UserRole.admin, UserRole.approver});
     final code = roomCode.trim().toUpperCase();
     final request = await ApprovalRequest.db.findFirstRow(
       session,
@@ -135,13 +153,39 @@ class ApprovalService {
     if (request == null) {
       throw QuorumException(message: 'Room not found.');
     }
+    if (_entryDenied.contains(request.status)) {
+      await audit.append(
+        requestId: request.id,
+        authUserId: user.authUserId,
+        action: 'access_denied',
+        details:
+            '${user.displayName} tried to join ${request.status.name} '
+            'request "${request.title}" with room code $code',
+      );
+      throw QuorumException(
+        message:
+            'This request has been ${request.status.name} and can no '
+            'longer be accessed.',
+      );
+    }
     return roomState(request);
   }
 
-  /// Fetch live room state by request id (used for polling).
+  /// Fetch live room state by request id (used for polling). Archived and
+  /// cancelled requests are closed records and refuse access; rejected,
+  /// expired, and approved rooms still return state so an open room can
+  /// show its final result. Denials here are not audited — they are polls,
+  /// not entry attempts (joinRoom logs those).
   Future<RoomState> getRoom(int requestId) async {
     await users.requireRole({UserRole.admin, UserRole.approver});
     final request = await _requestOrThrow(requestId);
+    if (_accessDenied.contains(request.status)) {
+      throw QuorumException(
+        message:
+            'This request has been ${request.status.name} and can no '
+            'longer be accessed.',
+      );
+    }
     return roomState(request);
   }
 
